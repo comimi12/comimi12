@@ -59,9 +59,10 @@
                  { g: '기본 기준', t: '손 씻기 · 참숯 그릴 안전', m: '위생과 안전관리' },
                  { g: '매장 운영', t: '테이블 · 고기 · 식사 기물', m: '기물 명칭 및 용도' },
                  { g: '매장 운영', t: '고기 테이블 세팅 7가지', m: '기본 세팅' },
-                 { g: '매장 운영', t: '반찬 13종 · 소스 4종', m: '반찬 · 소스' },
+                 { g: '매장 운영', t: '메뉴별 반찬 · 부위별 소스', m: '반찬 · 소스' },
                  { g: '서비스', t: '입점부터 퇴점까지 · 상황별 메뉴 추천', m: '고객 응대 스크립트' },
                  { g: '서비스', t: '첫 방문 · 가족 · 기념일 · 모임 · 점심', m: '상황별 추천 판매 멘트' },
+                 { g: '서비스', t: '음료 · 주류 · 와인 · 위스키 가격과 서빙', m: '음료 · 주류 안내' },
                  { g: '서비스', t: '고객이 자주 묻는 12가지', m: '자주 묻는 질문' }
                ] }
   };
@@ -653,7 +654,7 @@
   /** 항목 | 내용 2열 표 (우리 매장 정보 등) — rows = [[항목, 내용], ...] */
   function kvHtml(b) {
     return '<section class="blk kvt">' + (b.head ? '<h3>' + esc(b.head) + '</h3>' : '')
-      + '<div class="tbl"><table class="kv"><tbody>' + b.rows.map(function (r) {
+      + '<div class="tbl"><table class="kv' + (b.price ? ' price' : '') + '"><tbody>' + b.rows.map(function (r) {
         return '<tr><th scope="row">' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
   }
