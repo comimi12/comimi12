@@ -480,7 +480,7 @@ def build_pages():
 
     # 6. 기본 세팅 (고기 테이블)
     #    2026-12-06 미팅 반영: 소스는 메뉴별(점심 특선 3구 종지 고정), 숯은 채워서 세팅 · 새 숯 5 : 재사용 5 · 600g
-    P.append(page(6, "기본 세팅", [
+    P.append(page(6, "기본 세팅 (구이 주문 시)", [
         img_entry(pdf_crop(SET_PDF, 2, (34, 39, 616, 462), P_("set-table.jpg"), dpi=170, unit="pt"), 0, full=True,
                   cap="고기 테이블 세팅 (번호 = 아래 순서)"),
         B("고기 테이블 세팅", [
