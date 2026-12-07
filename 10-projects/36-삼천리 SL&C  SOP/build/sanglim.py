@@ -1051,20 +1051,11 @@ QUIZ = [
 
 
 def drink_guide():
-    """메뉴 탭 맨 위 '음료 매뉴얼' (2026-12-06 사용자 지시 — 매장 안내판 사진, 폰에서 보기 좋게 단계별로 잘라 넣음)."""
-    import sanglim_drink
-    full, d1, d2, d3 = [r for r, _ in sanglim_drink.build()]
-    return dict(title="음료 매뉴얼 · 하이볼 & 위스키", chip="음료 매뉴얼", full=full, fullHd="원본 — 하이볼 & 위스키 레시피 안내판",
-                parts=[
-                    dict(img=d1, head="① 탈리스커 하이볼 — 하이볼잔", lines=[
-                        "하이볼잔에 얼음을 가득 채운다", "위스키 30ml (위스키잔으로 계량)",
-                        "잔 입끝까지 싱하 탄산수를 채운다", "살짝 저어서 서빙"]),
-                    dict(img=d2, head="② 논알콜 하이볼 — 하이볼잔", lines=[
-                        "하이볼잔에 얼음을 가득 채운다", "진저에일 1개를 붓는다", "레몬 슬라이스 1개를 올려 마무리"]),
-                    dict(img=d3, head="③ 위스키 서빙", lines=[
-                        "잔으로 주문 — 위스키잔에 30ml + 얼음 & 집게 함께 제공",
-                        "바틀 주문 — 포장된 그대로 자리로 가져가 고객 앞에서 개봉 + 잔 · 얼음 · 집게 제공"]),
-                ])
+    """메뉴 탭 맨 위 '음료 매뉴얼' — 2026-12-06 사용자 지시: 안내판 사진 대신 새로 그린 일러스트 카드
+    (build/sanglim_drink_cards.py, 단계별 그림 + 글씨가 카드 안에 있어 따로 설명 블록을 달지 않음)."""
+    import sanglim_drink_cards
+    cards = [r for r, _ in sanglim_drink_cards.build()]
+    return dict(title="음료 매뉴얼 · 하이볼 & 위스키", chip="음료 매뉴얼", parts=[dict(img=c) for c in cards])
 
 
 def main():
