@@ -1051,11 +1051,15 @@ QUIZ = [
 
 
 def drink_guide():
-    """메뉴 탭 맨 위 '음료 매뉴얼' — 2026-12-06 사용자 지시: 안내판 사진 대신 새로 그린 일러스트 카드
-    (build/sanglim_drink_cards.py, 단계별 그림 + 글씨가 카드 안에 있어 따로 설명 블록을 달지 않음)."""
-    import sanglim_drink_cards
-    cards = [r for r, _ in sanglim_drink_cards.build()]
-    return dict(title="음료 매뉴얼 · 하이볼 & 위스키", chip="음료 매뉴얼", parts=[dict(img=c) for c in cards])
+    """메뉴 탭 맨 위 '음료 매뉴얼' — 2026-12-06 사용자가 준 포스터 3장(1086x1448, 3:4 세로라 폰에 그대로 맞음)을 그대로 쓴다.
+    원본은 build/_sanglim_src/drink_poster_{1,2,3}.png (탈리스커 하이볼 · 논알콜(젠하이볼) 하이볼 · 위스키 서빙)."""
+    caps = ["① 탈리스커 하이볼", "② 논알콜 하이볼 (젠하이볼)", "③ 위스키 서빙 (잔 · 바틀)"]
+    parts = []
+    for i, cap in enumerate(caps, 1):
+        im = Image.open(os.path.join(HERE, "_sanglim_src", "drink_poster_%d.png" % i)).convert("RGB")
+        rel, _ = save_jpg(im, P_("drink-%d.jpg" % i), maxside=1448, q=90)
+        parts.append(dict(img=rel))
+    return dict(title="음료 매뉴얼 · 하이볼 & 위스키", chip="음료 매뉴얼", parts=parts)
 
 
 def main():
