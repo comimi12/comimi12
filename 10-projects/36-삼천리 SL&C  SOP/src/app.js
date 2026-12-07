@@ -810,11 +810,13 @@
       + '<div class="bar"><i style="width:' + pct + '%"></i></div></div>';
 
     // 칩을 누르면 해당 분류로 바로 내려간다
-    h += '<div class="chips">' + cats.map(function (c, i) {
+    h += '<div class="chips">' + (deck.guide ? '<button data-jump="guide">' + esc(deck.guide.chip || deck.guide.title) + '</button>' : '') + cats.map(function (c, i) {
       var n = deck.items.filter(function (it) { return it.chip === c; }).length;
       return '<button data-jump="cat' + i + '">'
         + (isDone('menu:' + deck.id + ':' + c) ? '✓ ' : '') + esc(c) + ' ' + n + '</button>';
     }).join('') + '</div>';
+
+    if (deck.guide) h += guideHtml(deck.guide);
 
     cats.forEach(function (c, i) {
       var list = [];
@@ -833,6 +835,25 @@
         + '</button><div class="gate"></div></div></section>';
     });
     return h;
+  }
+
+  /** 메뉴 목록 위 안내 구역 (상림 음료 매뉴얼) — 단계별 사진(폭 맞춤, 눌러서 확대) + 설명, 끝에 원본 전체 */
+  function guideHtml(g) {
+    var h = '<section class="mguide" id="guide"><h2 class="sect">' + esc(g.title) + '</h2>';
+    (g.parts || []).forEach(function (p) {
+      if (p.img) {
+        h += '<figure class="shot full"><a href="' + esc(p.img) + '" target="_blank" rel="noopener">'
+          + '<img src="' + esc(p.img) + '" alt="" loading="lazy"></a>'
+          + (p.cap ? '<figcaption>' + esc(p.cap) + '</figcaption>' : '') + '</figure>';
+      }
+      if (p.lines && p.lines.length) h += blockHtml({ head: p.head || '', lines: p.lines, kind: p.kind || 'do' });
+    });
+    if (g.full) {
+      h += '<figure class="shot plan"><div class="plan-hd">' + esc(g.fullHd || '원본') + '</div>'
+        + '<a href="' + esc(g.full) + '" target="_blank" rel="noopener"><img src="' + esc(g.full)
+        + '" alt="" loading="lazy"></a><figcaption>' + L('Tap to enlarge', '눌러서 크게 보기') + '</figcaption></figure>';
+    }
+    return h + '</section>';
   }
 
   function viewMenu(cat) {

@@ -622,3 +622,9 @@ h2.sect[id]{ scroll-margin-top:72px }
 :root[data-lang="ko"] .ptbl td{ color:var(--ink) }
 :root[data-lang="ko"] .ptbl td:first-child{ color:var(--crit); width:38% }
 :root[data-lang="ko"] .ptbl thead th{ font-family:inherit; letter-spacing:0; font-size:12px }
+
+/* ── 메뉴 위 안내 구역 (상림 음료 매뉴얼) ─────────────────── */
+.mguide{ margin:0 0 26px }
+.mguide .shot.full{ margin:12px 0 0 }
+.mguide .shot.full img{ width:100%; display:block }
+.mguide .blk{ margin-top:10px }
