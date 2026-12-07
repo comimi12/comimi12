@@ -577,6 +577,11 @@ h2.sect[id]{ scroll-margin-top:72px }
 .blk.grid .gcells{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px }
 .blk.grid.small .gcells{ grid-template-columns:repeat(2,minmax(0,1fr)) }
 @media (min-width:700px){ .blk.grid.small .gcells{ grid-template-columns:repeat(4,minmax(0,1fr)) } }
+/* 가로로 긴 표 한 줄 사진 (상림 소스 제공 메뉴얼) — 자르지 않고 폭에 맞춤 */
+.blk.grid.wide .gcells{ grid-template-columns:1fr }
+@media (min-width:700px){ .blk.grid.wide .gcells{ grid-template-columns:repeat(2,minmax(0,1fr)) } }
+.blk.grid.wide .gcell .gimg{ aspect-ratio:auto }
+.blk.grid.wide .gcell .gimg img{ height:auto; object-fit:contain }
 .gcell{ margin:0; background:var(--surf2); border-radius:var(--r3); overflow:hidden }
 .gcell .gimg{ aspect-ratio:4/3; background:#fff; display:grid; place-items:center }
 .gcell .gimg img{ width:100%; height:100%; object-fit:cover; display:block }

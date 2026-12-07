@@ -619,7 +619,7 @@
 
   /** 사진 + 이름 + 설명 카드 묶음 (어온가 기물 16종 · 브랜드 경험 3요소 등) */
   function gridHtml(b) {
-    return '<section class="blk grid' + (b.small ? ' small' : '') + '">'
+    return '<section class="blk grid' + (b.small ? ' small' : '') + (b.wide ? ' wide' : '') + '">'
       + (b.head ? '<h3>' + esc(b.head) + '</h3>' : '')
       + '<div class="gcells">' + b.cells.map(function (c) {
         return '<figure class="gcell"><div class="gimg"><img src="' + esc(c.img) + '" alt="" loading="lazy"></div>'
@@ -723,10 +723,10 @@
           + (im.cap ? '<figcaption>' + esc(im.cap) + '</figcaption>' : '') + '</figure>';
       } else if (im.plan) {
         // 테이블 배치도: 자르지 않고 통째로, 눌러서 원본 크기로 확대
-        fig = '<figure class="shot plan"><div class="plan-hd">' + L('Table Layout', '테이블 배치도') + '</div>'
+        fig = '<figure class="shot plan"><div class="plan-hd">' + (im.hd ? esc(im.hd) : L('Table Layout', '테이블 배치도')) + '</div>'
           + '<a href="' + esc(im.src) + '" target="_blank" rel="noopener"><img src="' + esc(im.src)
           + '" alt="Table layout" loading="lazy"></a><figcaption>'
-          + L('Tap to enlarge', '눌러서 크게 보기') + '</figcaption></figure>';
+          + (im.cap ? esc(im.cap) + ' · ' : '') + L('Tap to enlarge', '눌러서 크게 보기') + '</figcaption></figure>';
       } else if (im.w >= 3 && r > 1.7) {
         fig = '<figure class="shot pan"><div class="pan-in"><img src="' + esc(im.src)
           + '" alt="" loading="lazy"></div><figcaption>' + L('Swipe ← → to read it all', '좌우로 밀어서 전체 보기')
