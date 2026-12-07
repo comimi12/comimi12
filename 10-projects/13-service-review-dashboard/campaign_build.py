@@ -72,6 +72,9 @@ MONTHS = [
     dict(ym="2026-11", label="11월", kind="QSCS 통합 캠페인", theme="테이블 정리 · 재셋업",
          items=[("테이블 정리 · 재셋업", "26.11/11월_QSCS캠페인.pdf", 0, 1,
                  "26.11/11월_QSCS캠페인.pptx", 2)]),
+    dict(ym="2026-12", label="12월", kind="QSC · 안전보건 캠페인", theme="퇴장 고객 응대",
+         items=[("퇴장 고객 응대", "26.12/SLnC_2026_12_캠페인포스터_서비스교육매뉴얼.pdf", 0, 1,
+                 "26.12/SLnC_2026_12_캠페인포스터_서비스교육매뉴얼.pptx", 2)]),
 ]
 
 DRM_MAGIC = b"\x9b DRMONE"

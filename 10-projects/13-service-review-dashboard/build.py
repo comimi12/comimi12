@@ -225,6 +225,8 @@ def ai_targets(rows):
     for r in rows:
         if not has_content(r.get("text")):
             continue
+        if r.get("_gem"):          # 프로그램 분석표(Gemini) 감성이 있는 리뷰는 재판정하지 않는다
+            continue
         if FULL_AI_FROM <= r["month"] <= FULL_AI_UNTIL:
             out.append(r)
         elif r.get("_kw") and (r["sentiment"] == "불만" or rule_sentiment(r["text"]) == "불만"
@@ -563,6 +565,58 @@ def build_daily(rows, window=DAILY_WINDOW):
     }
 
 
+def apply_program_analysis(rows):
+    """프로그램 분석표(review_analysis_tables_*.xlsx '업로드리뷰원본')와 결과를 똑같이 맞춘다 (2026-12-07 사용자 지시).
+       가장 최근 분석표가 월초(1~3일)부터 덮는 달은
+       ① 네이버 감성 = 분석표 '리뷰감성(Gemini)'(긍정/부정/중립) — 우리 AI 재판정 안 함
+       ② 네이버 건수 = 분석표와 같게 내용 없는 리뷰(별점만)는 뺀다 (분석표는 내용 있는 리뷰만 분석).
+       분석표가 DRM 재암호화돼도 유지되게 평문일 때 data/reviews/_xlsx_cache/<이름>_gemini.csv 로 캐시."""
+    files = sorted(glob.glob(os.path.join(REVIEW_DIR, "review_analysis_tables_*.xlsx")))
+    if not files:
+        return rows
+    f = files[-1]
+    cache = os.path.join(REVIEW_DIR, "_xlsx_cache", os.path.splitext(os.path.basename(f))[0] + "_gemini.csv")
+    recs = None
+    try:
+        import pandas as pd
+        u = pd.read_excel(f, sheet_name="업로드리뷰원본", dtype=str).fillna("")
+        recs = [[a, b[:10], c, d] for a, b, c, d in
+                zip(u["매장명"], u["방문일자"], u["리뷰내용"], u["리뷰감성(Gemini)"])]
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        with open(cache, "w", encoding="utf-8-sig", newline="") as cf:
+            csv.writer(cf).writerows(recs)
+    except Exception:
+        if os.path.exists(cache):
+            with open(cache, encoding="utf-8-sig", newline="") as cf:
+                recs = list(csv.reader(cf))
+    if not recs:
+        print(f"[분석표] {os.path.basename(f)} 열 수 없음 — 건너뜀")
+        return rows
+    gem, days = {}, collections.defaultdict(set)
+    for store, d, text, lab in recs:
+        b, st = clean_store(store)
+        d = parse_date(d)
+        if not d or lab not in SENT_MAP:
+            continue
+        gem[(f"{b}·{st}", d, text.strip())] = SENT_MAP[lab]
+        days[d[:7]].add(d)
+    months = {m for m, ds in days.items() if min(ds)[8:10] <= "03"}
+    out, hit, drop = [], 0, 0
+    for r in rows:
+        if r["source"] == "naver" and r["month"] in months:
+            t = (r.get("text") or "").strip()
+            if not t:
+                drop += 1
+                continue
+            lab = gem.get((r["store"], r["date"], t))
+            if lab:
+                r["sentiment"], r["_gem"], r["sent_by"] = lab, True, "Gemini(분석표)"
+                hit += 1
+        out.append(r)
+    print(f"[분석표] {os.path.basename(f)} → {sorted(months)} Gemini 감성 {hit}건 적용 · 내용 없는 리뷰 {drop}건 제외")
+    return out
+
+
 def dedupe_key(r):
     """중복 리뷰 판정 키. 캐치테이블은 출처마다 날짜 컬럼이 달라(방문↔작성) 내용 기준,
        네이버는 (매장·날짜·내용) 기준."""
@@ -705,7 +759,8 @@ def build_reviews():
             others = others[1:]
         for a, r in others:
             extra.append(dict(keep, author=a, wdate=keep.get("wdate") or r.get("wdate")))
-    rows = refine_sentiment(list(best.values()) + extra)
+    rows = apply_program_analysis(list(best.values()) + extra)
+    rows = refine_sentiment(rows)
     # 별점만 있고 내용 없는 리뷰는 불만으로 세지 않음 → 중립 처리(전체 건수는 유지).
     # 네이버·캐치테이블 공통. 실제 불만 텍스트가 있는 리뷰만 불만 건수·불만 상세에 반영.
     for r in rows:

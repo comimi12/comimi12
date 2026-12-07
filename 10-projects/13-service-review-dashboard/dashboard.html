@@ -703,10 +703,8 @@ window.__BUILD__='__BUILD_TOKEN__';
     <button class="tab" data-v="vmon">⑧ 모니터링 일정표</button>
     <button class="tab" data-v="vinput">⑨ 모니터링 결과입력</button>
     <div class="grp">경영 보고</div>
-    <button class="tab" data-v="vreward">🏅 분기별 상벌 매장</button>
     <button class="tab" data-v="vreport">📝 결과 보고서</button>
     <button class="tab" data-v="vkpi">📊 월별 KPI 평가</button>
-    <button class="tab" data-v="vincentive">🎁 분기별 인센티브 행사</button>
     <div class="grp">서비스 매뉴얼</div>
     <button class="tab" data-v="vmot">💬 브랜드별 MOT 멘트</button>
     <button class="tab" data-v="vfloor">📐 플로어플랜</button>
@@ -728,18 +726,6 @@ window.__BUILD__='__BUILD_TOKEN__';
     <div id="vkpi-body"></div>
   </section>
 
-  <!-- 분기별 상벌 매장 (고객의 소리 기반) -->
-  <section class="view" id="vreward">
-    <div class="vhead"><h2>분기별 상벌 매장 <span class="note">SL&C 고객의 소리 기준</span></h2></div>
-    <div class="ctrl">
-      <span>분기</span><select id="vreward-q"></select>
-      <button id="vreward-go">조회</button>
-      <button id="vreward-print" class="ghost">🖨 인쇄 / PDF</button>
-      <span class="ctrl-note" id="vreward-meta"></span>
-    </div>
-    <div id="vreward-body"></div>
-  </section>
-
   <!-- 결과 보고서 (운영팀·HR팀 건의문) -->
   <section class="view" id="vreport">
     <div class="vhead"><h2>VOC 결과 보고서</h2></div>
@@ -750,17 +736,6 @@ window.__BUILD__='__BUILD_TOKEN__';
       <span class="ctrl-note" id="vreport-meta"></span>
     </div>
     <div id="vreport-body"></div>
-  </section>
-
-  <!-- 분기별 인센티브 행사 (인센티브 대상점 중 VOC 유입 매장) -->
-  <section class="view" id="vincentive">
-    <div class="vhead"><h2>분기별 인센티브 행사 <span class="note">인센티브 대상점 중 SL&C 고객의 소리(VOC) 유입 매장</span></h2></div>
-    <div class="ctrl">
-      <span>분기</span><select id="vinc-q"></select>
-      <button id="vinc-print" class="ghost">🖨 인쇄 / PDF</button>
-      <span class="ctrl-note" id="vinc-meta"></span>
-    </div>
-    <div id="vinc-body"></div>
   </section>
 
   <!-- 서비스 매뉴얼 › 브랜드별 MOT 멘트 (출처: 10 서비스 교육자료_브랜드별 MOT 멘트.pptx, 교육팀)
