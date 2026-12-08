@@ -166,7 +166,7 @@ h2.sect:first-child{ margin-top:2px }
 
 .eyebrow{ font-size:11px; font-weight:800; letter-spacing:.11em; text-transform:uppercase;
   color:var(--pri-t); font-family:'Archivo',sans-serif }
-.ph{ margin:8px 0 0; font-size:27px; line-height:1.18; font-weight:800; letter-spacing:-.025em;
+.ph{ word-break:keep-all; margin:8px 0 0; font-size:27px; line-height:1.18; font-weight:800; letter-spacing:-.025em;
   font-family:'Archivo',inherit }
 .ph .kr{ display:block; font-size:17px; color:var(--pri-t); font-weight:700; margin-top:5px;
   letter-spacing:-.01em; font-family:inherit }
@@ -631,3 +631,55 @@ h2.sect[id]{ scroll-margin-top:72px }
 .mguide .shot.full{ margin:12px 0 0 }
 .mguide .shot.full img{ width:100%; display:block }
 .mguide .blk{ margin-top:10px }
+
+/* ── 시간순 단계 카드 (상림 숯 착화 타이밍) ── */
+.blk.tl{ background:none; box-shadow:none; padding:4px 0 0 }
+.blk.tl h3{ padding-left:2px }
+.blk.tl ol.tl-list{ list-style:none; margin:0; padding:0 }
+.blk.tl li.tl-step{ display:flex; gap:9px; padding:0 0 12px; border:0 }
+.tl-rail{ flex:0 0 28px; display:flex; flex-direction:column; align-items:center }
+.tl-rail b{ width:28px; height:28px; border-radius:50%; background:#13294B; color:#fff; font-size:13.5px;
+  font-weight:800; display:grid; place-items:center; margin-top:12px }
+.tl-step:not(:last-child) .tl-rail::after{ content:""; flex:1; width:2px; background:var(--line2); margin:4px 0 -16px }
+.tl-card{ flex:1; min-width:0; background:var(--surf); box-shadow:var(--sh); border-radius:var(--r2); padding:13px 14px 12px }
+.tl-top{ display:flex; align-items:baseline; column-gap:8px; flex-wrap:wrap }
+.tl-time{ font-size:19px; font-weight:800; color:#0B6FC9; letter-spacing:-.01em; white-space:nowrap }
+.tl-name{ font-size:17px; font-weight:800; color:var(--ink) }
+.tl-color{ display:flex; align-items:flex-start; gap:8px; margin-top:6px; font-size:14.5px; color:var(--mut); line-height:1.45 }
+.tl-color .dot{ flex:0 0 14px; height:14px; border-radius:50%; margin-top:3px; box-shadow:0 0 0 1.5px rgba(0,0,0,.12) }
+.dot.k{ background:#222 }
+.dot.o{ background:#E8590C }
+.dot.h{ background:linear-gradient(#222 50%,#D6213A 50%) }
+.dot.r{ background:radial-gradient(circle,#222 0 28%,#D6213A 32%) }
+.dot.g{ background:radial-gradient(circle,#D6213A 0 32%,#C9C9C9 36%) }
+.tl-img{ margin-top:10px; border-radius:var(--r3); overflow:hidden; background:#000 }
+.tl-img img{ display:block; width:100%; height:auto; aspect-ratio:706/560; object-fit:cover }
+.blk.tl ul.tl-act{ margin:10px 0 0; padding:9px 11px; background:var(--surf2); border-radius:var(--r3) }
+.blk.tl .tl-act li{ border:0; padding:3px 0 3px 22px; position:relative; font-size:15.5px; font-weight:700; line-height:1.45; color:var(--ink) }
+.blk.tl .tl-act li::before{ content:"↓"; position:absolute; left:3px; color:var(--mut2) }
+.blk.tl .tl-act li:first-child::before{ content:"✓"; color:var(--good); left:1px }
+.blk.tl .tl-act li:only-child::before{ content:"✓" }
+.tl-step.warn .tl-rail b{ background:var(--crit) }
+.tl-step.warn .tl-card{ box-shadow:0 0 0 2px var(--crit), var(--sh) }
+.blk.tl .tl-step.warn .tl-act li:nth-child(-n+2){ color:var(--crit) }
+.tl-step.go .tl-rail b,.tl-step.go .tl-card{ background:#0B6FC9 }
+.tl-step.end .tl-rail b,.tl-step.end .tl-card{ background:#E8590C }
+.tl-step.go .tl-time,.tl-step.go .tl-name,.tl-step.end .tl-time,.tl-step.end .tl-name{ color:#fff }
+.blk.tl .tl-step.go .tl-act,.blk.tl .tl-step.end .tl-act{ background:rgba(255,255,255,.16) }
+.blk.tl .tl-step.go .tl-act li,.blk.tl .tl-step.end .tl-act li,
+.blk.tl .tl-step.go .tl-act li::before,.blk.tl .tl-step.end .tl-act li::before{ color:#fff }
+@media (min-width:700px){
+  .tl-card{ display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto auto 1fr; column-gap:16px; align-content:start }
+  .tl-step.noimg .tl-card{ display:block }
+  .tl-top,.tl-color,.tl-act{ grid-column:1 }
+  .tl-img{ grid-column:2; grid-row:1 / span 3; margin-top:0 }
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .tl-rail b{ background:#3E5F93 }
+  :root:not([data-theme="light"]) .tl-time{ color:#5AA9F0 } }
+:root[data-theme="dark"] .tl-rail b{ background:#3E5F93 }
+:root[data-theme="dark"] .tl-time{ color:#5AA9F0 }
+.tl-step.go .tl-time,.tl-step.end .tl-time{ color:#fff !important }
+.tl-step.warn .tl-rail b{ background:var(--crit) !important }
+.tl-step.go .tl-rail b{ background:#0B6FC9 !important }
+.tl-step.end .tl-rail b{ background:#E8590C !important }
+.tl-color .dot.k{ box-shadow:0 0 0 1.5px var(--mut2) }

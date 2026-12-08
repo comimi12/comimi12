@@ -634,6 +634,7 @@
     if (b.kind === 'code') return codeHtml(b);
     if (b.kind === 'grid') return gridHtml(b);
     if (b.kind === 'kv') return kvHtml(b);
+    if (b.kind === 'timeline') return tlHtml(b);
     // 제목 없는 긴 도입 문단은 현장에서 쓸 내용이 아니라 간소화 화면에서 뺀다
     if (!b.head && b.lines.join(' ').length > 60) return '';
     var cls = 'blk' + (b.kind && b.kind !== 'normal' ? ' ' + b.kind : '');
@@ -651,6 +652,21 @@
       }).join('') + '</ul>';
     }
     return h + '</section>';
+  }
+  /** 시간순 단계 카드 (상림 숯 착화 타이밍) — 폰 한 화면에 한 단계씩 읽히도록 세로로 쌓는다.
+   *  tl = [{t:시간, name:단계, dot:k|o|h|r|g, color:숯 색깔, img?, act:[조치...], tone?:warn|go|end}] */
+  function tlHtml(b) {
+    var h = '<section class="blk tl">' + (b.head ? '<h3>' + esc(b.head) + '</h3>' : '') + '<ol class="tl-list">';
+    b.tl.forEach(function (s, i) {
+      h += '<li class="tl-step' + (s.tone ? ' ' + s.tone : '') + (s.img ? '' : ' noimg') + '">'
+        + '<div class="tl-rail"><b>' + (i + 1) + '</b></div><div class="tl-card">'
+        + '<div class="tl-top"><span class="tl-time">' + esc(s.t) + '</span><span class="tl-name">' + esc(s.name) + '</span></div>'
+        + (s.color ? '<div class="tl-color"><i class="dot ' + esc(s.dot || 'k') + '"></i>' + esc(s.color) + '</div>' : '')
+        + (s.img ? '<div class="tl-img"><img src="' + esc(s.img) + '" alt="" loading="lazy"></div>' : '')
+        + '<ul class="tl-act">' + s.act.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>'
+        + '</div></li>';
+    });
+    return h + '</ol></section>';
   }
   /** 항목 | 내용 2열 표 (우리 매장 정보 등) — rows = [[항목, 내용], ...] */
   function kvHtml(b) {
@@ -1748,6 +1764,7 @@
           parts.push(b.head, b.lines.join(' '));
           (b.rows || []).forEach(function (r) { parts.push(r.join(' ')); });
           (b.steps || []).forEach(function (s) { parts.push(s.t.join(' '), s.lines.join(' '), s.say.join(' ')); });
+          (b.tl || []).forEach(function (s) { parts.push(s.t, s.name, s.color || '', s.act.join(' ')); });
         });
         (p.checklist || []).forEach(function (c) {
           parts.push(c.title);
