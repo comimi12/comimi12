@@ -91,10 +91,14 @@ def load_prior():
         return None
 
 
+# 폐점 매장 — 대시보드에서 삭제 (공백 제거 후 비교)
+CLOSED_STORES = {"정육점을지로점"}   # 2026-12-07 폐점 (사용자 지시)
+
+
 def is_excluded(name):
-    """본부/센트럴키친 매장 제외 (예: 호우섬CK). 이름이 'CK'로 끝나면 본부로 간주."""
+    """본부/센트럴키친 매장 제외 (예: 호우섬CK). 이름이 'CK'로 끝나면 본부로 간주. 폐점 매장도 제외."""
     n = (name or "").strip()
-    return n.endswith("CK")
+    return n.endswith("CK") or re.sub(r"\s", "", n) in CLOSED_STORES
 
 
 def brand_of(store):

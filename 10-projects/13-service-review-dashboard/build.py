@@ -131,6 +131,20 @@ STORE_NAME_ALIAS = {
 }
 
 
+# 폐점 매장 — 대시보드 전 탭에서 삭제 (리뷰·VOC·2025 불만). (브랜드, 지점명) — '점' 유무 무관
+CLOSED_STORES = {
+    ("정육점", "을지로점"),   # 2026-12-07 폐점 (사용자 지시)
+}
+
+
+def is_closed_store(brand, store):
+    s = re.sub(r"\s", "", store or "")
+    for b, n in CLOSED_STORES:
+        if brand == b and (s.endswith(n) or s.endswith(n.rstrip("점"))):
+            return True
+    return False
+
+
 def clean_store(raw):
     s = (raw or "").replace("﻿", "").strip()
     if "." in s:
@@ -503,6 +517,8 @@ def build_2025():
 
     complaints = []
     for i, c in enumerate(cache.get("complaints", [])):
+        if is_closed_store(c["brand"], c["store_short"]):
+            continue
         summ = (summaries.get(str(i)) or c.get("team_summary") or "").strip()
         complaints.append({
             "brand": c["brand"], "store_short": c["store_short"],
@@ -681,7 +697,7 @@ def build_reviews():
             rows.extend(add)
             used.append(os.path.basename(mp) + " (naver 보충)")
     # 대시보드 대상 브랜드(BRANDS)만 집계 — 미등록 브랜드·접두어 없는 미상 매장은 제외
-    rows = [r for r in rows if r["brand"] in BRANDS]
+    rows = [r for r in rows if r["brand"] in BRANDS and not is_closed_store(r["brand"], r["store"])]
     # 프로그램(매크로)이 그 달 네이버의 주력 소스면(프로그램 건수 ≥ 자동 건수) 프로그램 100% 사용 →
     # 그 달의 자동수집 네이버 제외. 프로그램이 spillover 수준(자동보다 적음)인 달은 자동수집 유지(당월 등).
     prog_n = collections.Counter(r["month"] for r in rows if r.get("_prio", 0) >= 2 and r["source"] == "naver")
@@ -1080,6 +1096,7 @@ def build_voc():
             "resp_h": resp_h,
             "critical": any(k in content for k in CRITICAL_KW),
         })
+    recs = [r for r in recs if not is_closed_store(r["brand"], r["store"])]
     months = sorted({r["month"] for r in recs if r["month"]})
     # VOC는 소표본(월 누적 스냅샷)이므로 전체 접수분을 현황으로 집계 — 미답변/크리티컬 누락 방지
     cur = f"{months[0]}~{months[-1]}" if months else ""
