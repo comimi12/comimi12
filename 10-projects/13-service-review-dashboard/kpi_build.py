@@ -19,7 +19,7 @@ import os, re, sys, io, json, datetime
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-XLSX = r"C:\Users\owner\Desktop\교육팀\0. 온라인리뷰\VOC 평가 자료(우수매장, KPI, 영업직군)\(26년) KPI 평가 자료\※ 2026 월별 KPI 취합_취합용(5월).xlsx"
+XLSX = r"C:\Users\owner\Desktop\교육팀\0. 온라인리뷰\VOC 평가 자료(우수매장, KPI, 영업직군)\(26년) KPI 평가 자료\※ 2026 월별 KPI 취합_취합용(11월).xlsx"   # 2026-12-10 갱신: 중복매장 정리본(액티브 로스터·운영담당 기준)
 
 # 등급 기준 (엑셀 '기준'/'서비스' 시트와 동일)
 GRADE_SCORE = {"S": 100, "A": 90, "B": 80, "C": 70, "D": 60}
@@ -40,7 +40,8 @@ BRAND_CANON = {
     "스위트에디션": "스위트에디션",              # 콘디토리오븐·카라멜리에오·차차이테 (접두어 없음)
 }
 # 엑셀 접두어 → 캐논 브랜드 (라벨 표시용)
-EXCEL_PREFIX = {"C": "Chai", "H": "호우섬", "I": "이타마에", "J": "정육점", "S": "서리재"}
+EXCEL_PREFIX = {"C": "Chai", "H": "호우섬", "I": "이타마에", "J": "정육점", "S": "서리재",
+                "A": "어온가", "SR": "상림숯집", "KO": "스위트에디션", "CT": "스위트에디션"}  # KO=콘디토리오븐, CT=차차이테
 
 # 매장 별칭: 소스마다 다른 이름 → 캐논 키로 통합 (사용자 확인 매핑).
 # key = "캐논브랜드|지점명"(사람이 읽기 쉽게 '점' 포함 작성 — 로드 시 _normkey로 자동 정규화).
@@ -238,15 +239,34 @@ def _parse_service_record(org, mgr, cells):
             sc = int(float(sc)) if sc not in (None, "") else None
         except (TypeError, ValueError):
             sc = None
-        months[f"2026-{mi+1:02d}"] = {"score": sc, "grade": (str(gr).strip() if gr not in (None, "") else None)}
+        gr = str(gr).strip() if gr not in (None, "") else None
+        if gr not in GRADE_SCORE:          # '8월 폐점' 같은 메모 → 등급 아님
+            gr = None
+        if sc is None and gr is None:
+            continue
+        months[f"2026-{mi+1:02d}"] = {"score": sc, "grade": gr}
     return {"org": str(org).strip(), "mgr": (str(mgr).strip() if mgr else ""), "months": months}
+
+
+def _mark_closed(rows):
+    """'폐점' 구분행 이후 행은 closed=True, 구분행 자체는 제거."""
+    out, closed = [], False
+    for r in rows:
+        if r["org"] == "폐점":
+            closed = True
+            continue
+        r["closed"] = closed
+        out.append(r)
+    return out
 
 
 def _read_service_rows():
     """서비스 시트 원행 → [{'org','mgr','months'}]. 캐시 우선, 없으면 openpyxl(평문)→PowerShell Excel COM(DRM)."""
-    if os.path.exists(RAW_CACHE):
+    if os.path.exists(RAW_CACHE):   # 캐시: {"src": 엑셀경로, "rows": [...]} — 엑셀 파일이 바뀌면 재추출
         with open(RAW_CACHE, encoding="utf-8") as f:
-            return json.load(f)
+            c = json.load(f)
+        if isinstance(c, dict) and c.get("src") == XLSX:
+            return c["rows"]
     rows = None
     try:  # 1) 평문 xlsx
         import openpyxl
@@ -254,12 +274,13 @@ def _read_service_rows():
         rows = [_parse_service_record(r[1], r[2], list(r[3:27]))
                 for r in ws.iter_rows(min_row=5, values_only=True)
                 if r[1] and not str(r[1]).startswith("▣") and r[1] != "조직"]
+        rows = _mark_closed(rows)
     except Exception as e:
         print(f"[i] openpyxl 실패({type(e).__name__}) — DRM 추정. Excel COM(PowerShell)로 추출 시도")
         rows = None
     if not rows:  # 2) DRM → PowerShell Excel COM
         import subprocess
-        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", PS1],
+        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", PS1, "-Path", XLSX],
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
         if not os.path.exists(RAW_TSV):
             raise SystemExit(f"[ERR] 엑셀 추출 실패(DRM 해제 환경에서 실행 필요): {r.stdout} {(r.stderr or '')[-300:]}")
@@ -269,8 +290,9 @@ def _read_service_rows():
                 p = line.rstrip("\n").split("\t")
                 if len(p) >= 2:
                     rows.append(_parse_service_record(p[0], p[1], p[2:26]))
-    with open(RAW_CACHE, "w", encoding="utf-8") as f:   # 1~5월 고정 → 캐시
-        json.dump(rows, f, ensure_ascii=False)
+        rows = _mark_closed(rows)
+    with open(RAW_CACHE, "w", encoding="utf-8") as f:   # 엑셀 원행 캐시(DRM 재암호화 대비)
+        json.dump({"src": XLSX, "rows": rows}, f, ensure_ascii=False)
     return rows
 
 
@@ -279,14 +301,14 @@ def load_excel_service():
     키는 매 실행 시 최신 STORE_ALIAS로 재계산 (캐시는 원행만 보관)."""
     out = {}
     for rec in _read_service_rows():
-        m = re.match(r"^([A-Za-z]+)\.(.+)$", rec["org"])
+        m = re.match(r"^([A-Za-z]+)\s*[.·]\s*(.+)$", rec["org"])
         if m:
             brand = EXCEL_PREFIX.get(m.group(1), m.group(1)); suffix = m.group(2)
         else:
             brand, suffix = "", rec["org"]
         out[key_of(brand, suffix)] = {
             "label": f"{canon_brand(brand)}·{suffix}", "brand": canon_brand(brand),
-            "운영담당": rec["mgr"], "months": rec["months"],
+            "운영담당": rec["mgr"], "months": rec["months"], "closed": rec.get("closed", False),
         }
     return out
 
@@ -393,39 +415,41 @@ def main():
     excel = load_excel_service()
     rev_sm = review_store_month(reviews)
 
-    # 기준 신원 = 엑셀(1~5월 KPI 이력) ∪ 리뷰(온라인 활동). 표기 깔끔·상호 82/87 일치.
-    # 리뷰명 우선(현행 운영명 표시) → 엑셀은 없는 매장만 보강.
+    # 로스터 = 취합 엑셀 '서비스' 시트의 액티브 매장(폐점 블록 제외) — 팀이 중복매장 정리한 공식 명단(2026-12-10~).
+    #   매장명·운영담당 모두 엑셀 표기 그대로. 리뷰/ECK에만 있는 매장은 로스터에 넣지 않고 후보로만 보고.
     roster = {}
-    for store in reviews.get("store_month", {}):
-        brand, suffix = store.split("·", 1) if "·" in store else ("", store)
-        k = key_of(brand, suffix)
-        roster.setdefault(k, {"store": store, "brand": canon_brand(brand),
-                              "suffix": norm_suffix(suffix)})
     for k, m in excel.items():
-        roster.setdefault(k, {"store": m["label"], "brand": m["brand"], "suffix": k.split("|", 1)[1]})
-    for raw in STORE_EXTRA_RAW:
-        b_, s_ = raw.split("|", 1)
-        roster.setdefault(_normkey(raw), {"store": f"{canon_brand(b_)}·{s_}", "brand": canon_brand(b_),
-                                          "suffix": norm_suffix(s_)})
+        if m.get("closed") or k in STORE_EXCLUDE:
+            continue
+        roster[k] = {"store": m["label"], "brand": m["brand"], "suffix": k.split("|", 1)[1]}
 
-    # ECK 신규 매장: 로스터에 없고 퍼지 매칭도 안 되는 것만 진짜 신규로 추가
+    def _any_match(brand, suffix):
+        if fuzzy_match(brand, suffix, roster):
+            return True
+        ns = norm_suffix(suffix).replace(" ", "")
+        return any(ns and (ns in meta["suffix"] or meta["suffix"] in ns) for meta in roster.values())
+
+    # 리뷰·ECK에 있으나 엑셀 로스터에 없는 매장 → 후보 보고(편입 안 함)
     new_stores, variant_resolved = [], 0
-    for st in eck_list:
-        if st["key"] in STORE_EXCLUDE:
+    cand = [(st["key"], st["brand"], st["suffix"], st["store"]) for st in eck_list]
+    for store in reviews.get("store_month", {}):
+        b_, s_ = store.split("·", 1) if "·" in store else ("", store)
+        cand.append((key_of(b_, s_), canon_brand(b_), norm_suffix(s_), store))
+    seen = set()
+    for k, b_, s_, label in cand:
+        if k in STORE_EXCLUDE or k in roster or k in seen:
             continue
-        if st["key"] in roster:
-            continue
-        if fuzzy_match(st["brand"], st["suffix"], roster):
+        seen.add(k)
+        if _any_match(b_, s_):
             variant_resolved += 1
             continue
-        roster[st["key"]] = {"store": st["store"], "brand": st["brand"], "suffix": st["suffix"]}
-        new_stores.append(st["store"])
-    new_stores.sort()
-
-    # 제외 매장(폐점·없는 매장) 제거 — 엑셀/리뷰 경유로 들어온 것도 정리
-    for k in list(roster):
-        if k in STORE_EXCLUDE:
-            del roster[k]
+        ns = norm_suffix(s_)
+        if any(ns and (_bigrams(ns) & _bigrams(x.split("|", 1)[1])) and
+               len(_bigrams(ns) & _bigrams(x.split("|", 1)[1])) / len(_bigrams(ns) | _bigrams(x.split("|", 1)[1])) >= 0.55
+               for x in STORE_EXCLUDE):
+            continue                                  # 폐점·KPI 제외 매장의 표기 변형
+        new_stores.append(label)
+    new_stores = sorted(set(new_stores))
 
     # 로스터 확정 후 VOC를 정합(퍼지 폴백 포함)
     voc_sm = voc_store_month(voc, roster)
@@ -434,27 +458,32 @@ def main():
     excel_months = set()
     for m in excel.values():
         excel_months |= set(m["months"].keys())
-    excel_months = {mm for mm in excel_months if mm <= "2026-05"}
+    EXCEL_UNTIL = max(excel_months) if excel_months else "2026-05"   # 엑셀에 등급이 있는 마지막 달(공식값)
     computed_months = set()
     for k in set(list(rev_sm) + list(voc_sm)):
         for mon in list(rev_sm.get(k, {}).keys()) + list(voc_sm.get(k, {}).keys()):
-            if mon >= "2026-06":
+            if mon > EXCEL_UNTIL:
                 computed_months.add(mon)
 
     by_month = {}
-    # 1~5월: 엑셀 그대로
+    # 엑셀에 있는 달(1~EXCEL_UNTIL): 등급·점수는 엑셀 공식값. 6월~은 참고용 건수(리뷰+VOC)를 곁들임.
     for mon in sorted(excel_months):
+        cnt = {}
+        if mon >= "2026-06":
+            for r in compute_month(mon, roster, rev_sm, voc_sm, excel):
+                cnt[r["store"]] = r
         rows = []
         for k, meta in roster.items():
             ex = excel.get(k)
             mm = ex["months"].get(mon) if ex else None
             if not mm or (mm.get("score") is None and mm.get("grade") is None):
                 continue
+            c = cnt.get(meta["store"], {})
             rows.append({
                 "store": meta["store"], "brand": meta["brand"],
                 "운영담당": ex.get("운영담당", ""),
-                "reviews_total": None, "voc_total": None, "복합": None,
-                "불만": None, "불만율": None,
+                "reviews_total": c.get("reviews_total"), "voc_total": c.get("voc_total"), "복합": c.get("복합"),
+                "불만": c.get("불만"), "불만율": c.get("불만율"),
                 "grade": mm.get("grade"), "score": mm.get("score"),
             })
         # 등급 순 정렬(S→D)
@@ -493,7 +522,7 @@ def main():
     default_month = confirmed[-1] if confirmed else (months[-1] if months else None)
 
     # 다운로드용 순서(원본 '서비스' 시트 재현): 브랜드 그룹 원본순서 + 신규는 각 브랜드 끝에 삽입
-    order_keys = [k for k in excel if k in roster]           # 엑셀에 있던 액티브(원본 순서)
+    order_keys = [k for k in excel if k in roster]           # 엑셀 액티브(원본 순서)
     for k in roster:                                         # 신규(엑셀에 없던) 액티브 → 브랜드 끝
         if k in excel:
             continue
@@ -505,14 +534,14 @@ def main():
         order_keys.append(k) if pos is None else order_keys.insert(pos + 1, k)
     download_order = [roster[k]["store"] for k in order_keys]
 
-    # 폐점 매장(다운로드 하단 블록): 1~5월 엑셀값 유지, 6월~ 공란(신규 조건 미적용)
+    # 폐점 매장(다운로드 하단 블록): 엑셀 폐점 블록 + STORE_CLOSED, 엑셀값 그대로
     closed_out = []
     for k in excel:                                          # 엑셀 등장 순서
-        if k in STORE_CLOSED:
+        if excel[k].get("closed") or k in STORE_CLOSED:
             ex = excel[k]
             closed_out.append({"store": ex["label"], "brand": ex["brand"],
                                "운영담당": ex.get("운영담당", ""),
-                               "months": {m: v for m, v in ex["months"].items() if m <= "2026-05"}})
+                               "months": dict(ex["months"])})
     criteria = [
         {"grade": "S", "score": "100", "desc": "탁월", "quota": QUOTA["S"]},
         {"grade": "A", "score": "90~99", "desc": "우수", "quota": QUOTA["A"]},
@@ -528,7 +557,7 @@ def main():
         "min_sample": MIN_SAMPLE,
         "criteria": criteria,
         "rule": "리뷰 대비 불만율(네이버+캐치테이블+VOC) 오름차순 → S3·A4·B(나머지)·C4·D4",
-        "roster_source": f"ECK CS {eck_latest}" if eck_latest else "취합 엑셀",
+        "roster_source": f"취합 엑셀 '서비스' 시트 액티브 {len(roster)}개(폐점 제외) · 1~{int(EXCEL_UNTIL[5:])}월 등급=엑셀 공식값",
         "new_stores": new_stores,
         "download_order": download_order,
         "closed": closed_out,
@@ -539,9 +568,9 @@ def main():
 
     # --- 리포트 ---
     print(f"[OK] kpi_data.js 생성 — {len(months)}개월 {months}")
-    print(f"     로스터: 엑셀∪리뷰 기준 {len(roster)}개 매장 (ECK 변형 {variant_resolved}건 기존매장에 병합)")
+    print(f"     로스터: 취합 엑셀 액티브 {len(roster)}개 매장 (리뷰/ECK 변형 {variant_resolved}건 병합) · 엑셀 등급 ~{EXCEL_UNTIL}")
     if new_stores:
-        print(f"     ECK 신규매장({len(new_stores)}): {new_stores}")
+        print(f"     ⚠ 엑셀 로스터에 없는 리뷰/ECK 매장({len(new_stores)}): {new_stores}")
     voc_unmatched = sorted(k for k in voc_sm if k not in roster and k not in STORE_EXCLUDE)
     if voc_unmatched:
         print(f"     ⚠ 로스터에 없는 VOC 매장키({len(voc_unmatched)}) — 별칭 필요 가능: {voc_unmatched}")
