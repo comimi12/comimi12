@@ -65,7 +65,32 @@
                  { g: '서비스', t: '첫 방문 · 가족 · 기념일 · 모임 · 점심', m: '상황별 추천 판매 멘트' },
                  { g: '서비스', t: '음료 · 주류 · 와인 · 위스키 가격과 서빙', m: '음료 · 주류 안내' },
                  { g: '서비스', t: '고객이 자주 묻는 12가지', m: '자주 묻는 질문' }
-               ] }
+               ] },
+    // 한국 매장 — 어온가와 같은 입문 매뉴얼 양식(영업지원팀 2026.04). build/seorijae.py
+    SEORIJAE: { name: '서리재 방배점', kr: '서리재 방배점 · 직화 한식', mark: '서리재 방배', tag: '직화 한식',
+                store: '서리재 방배점', ko: true,
+                positions: [
+                  { id: 'hall', label: '홀 직원', group: 'FOH' },
+                  { id: 'kitchen', label: '주방', group: 'BOH' },
+                  { id: 'manager', label: '선임매니저', group: 'MGMT' },
+                  { id: 'gm', label: '점장', group: 'MGMT' }
+                ],
+                course: [
+                  { g: '브랜드 · 매장', t: '서리풀에서 시작된 집 · 직화 한식', m: '브랜드 소개' },
+                  { g: '브랜드 · 매장', t: '영업시간 · 주차 · 화장실 · 이용 기준', m: '우리 매장 정보' },
+                  { g: '기본 기준', t: '두발 · FOH · BOH 유니폼', m: '용모 복장 가이드' },
+                  { g: '기본 기준', t: '손 씻기 · 근무 전 준비', m: '위생과 안전관리' },
+                  { g: '매장 운영', t: '기물 14종과 쓰임새', m: '기물 명칭 및 용도' },
+                  { g: '매장 운영', t: '테이블 · 서랍 · 비빔밥 코너', m: '기본 세팅' },
+                  { g: '메뉴 제공', t: '특선 4인 · LA 갈비 · 주꾸미 · 제육 · 생선', m: '차림 메뉴 응대 멘트' },
+                  { g: '메뉴 제공', t: '1인 정찬 4종 · 일상한식 6종', m: '직화구이 정찬' },
+                  { g: '메뉴 제공', t: '직화구이 추가 · 솥밥 · 곁들임', m: '추가 · 곁들임 응대 멘트' },
+                  { g: '서비스', t: '입점부터 퇴점까지', m: '고객 응대 스크립트' },
+                  { g: '서비스', t: '첫인사 ~ 고급 서비스', m: '서비스 포인트 10' },
+                  { g: '서비스', t: '대기 Q&A · 상황별 멘트 · 비빔밥 코너', m: '대기 고객 · 현장 상황별 응대' },
+                  { g: '서비스', t: '잘못된 응대어 → 올바른 응대어', m: '고객불만 예방 멘트' },
+                  { g: '서비스', t: '고객이 자주 묻는 11가지', m: '자주 묻는 질문' }
+                ] }
   };
   function isKo(b) { return !!(BRAND_META[b] || {}).ko; }
   function KO() { return isKo(S.brand); }
@@ -467,7 +492,7 @@
     h += '<a class="ic" href="#/search" aria-label="검색">' + ico(I.search) + '</a></div>';
     if (opts.brands !== false) {
       h += '<div class="hd-sub">';
-      h += '<div class="bsw' + (BRANDS.length === 4 ? ' n4' : '') + '">' + BRANDS.map(function (b) {
+      h += '<div class="bsw' + (BRANDS.length >= 4 ? ' n4' : '') + '">' + BRANDS.map(function (b) {
         var m = BRAND_META[b] || {};
         return '<button class="b-' + b + '" data-setbrand="' + b + '"'
           + (b === S.brand ? ' aria-current="true"' : '') + '>'

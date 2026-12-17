@@ -14,7 +14,7 @@ const HANGUL = /[가-힣]/;
 function thumb(s) { return s.replace(/^img\/(.+)\.[a-z]+$/, 'img/t/$1.jpg'); }
 function save() {}
 // 한글 전용 브랜드(어온가) 판정 — app.js의 BRAND_META.ko 와 같게 둔다
-function isKo(b) { return (b === 'EONGA' || b === 'SANGLIM'); }
+function isKo(b) { return (b === 'EONGA' || b === 'SANGLIM' || b === 'SEORIJAE'); }
 let S = { brand: 'KSC', qseen: {} };
 function menuDeck(b) { return data.filter(d => d.kind === 'menu' && d.brand === b)[0]; }
 eval(block);
@@ -84,7 +84,7 @@ for (const b of ['KSC', 'WASA']) {
   if (missingKr.size) console.log('  국문 이름 없는 보기: ' + [...missingKr].join(', '));
 }
 // ── 어온가(한글 전용): 사진 15 + 메뉴 설명 10 + 메뉴 지식 5 ──
-for (const b of ['EONGA', 'SANGLIM']) {
+for (const b of ['EONGA', 'SANGLIM', 'SEORIJAE']) {
   if (!menuDeck(b)) continue;
   const deck = menuDeck(b), grpOf = {};
   deck.items.forEach(it => { grpOf[it.en] = it.grp || []; });

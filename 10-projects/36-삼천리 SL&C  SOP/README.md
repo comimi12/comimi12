@@ -405,3 +405,11 @@ python build/verify.py https://comimi12.github.io/slnc-sop-dashboard/   # 배포
 - 8~11장(고객 응대 스크립트 · 자주 묻는 질문 · 위생과 안전관리 · 근무 전 준비 사항)은 어온가 SOP를 상림 컨셉으로 옮긴 것 — 어온가에만 있는 운영 규칙(태블릿 주문 · 예약 자동취소 · 식사시간 제한 · 반찬바)은 넣지 않았다. 11장은 체크리스트 탭 전용(과정 밖).
 - 화면 검증: `python build/verify_sanglim.py <포트|URL>` (SOP 6장·메뉴·시험·수료 캡처 → `build/shots-sanglim/`), 시험은 `node build/quiz_audit.js 500`(SANGLIM 포함).
 
+
+## 서리재 방배점 (SEORIJAE · 한국 매장, 2026-12-16)
+
+- 원본: `Desktop\교육팀\4. 신규매장매뉴얼, 교안\오픈매장 매뉴얼\서리재\서리재방배 사진\` (DRM 아님) — 입문 매뉴얼 pptx/pdf(어온가와 같은 영업지원팀 양식, 19장 · PDF는 6장이 빠져 7장 이후 PDF 쪽 = 장 − 1), `260408_서리재 방배_메뉴판 발주.pdf`(메뉴명·가격 기준 + 메뉴 사진), `방배 기물사진\`(실물 촬영본). 파일명이 NFD라 `find_src()`로 정규화해서 찾는다.
+- 빌드: `python build/seorijae.py` → `seorijae-manual`(SOP 14장 + 체크리스트 1장)·`seorijae-menu`(30종, 사진 전부 메뉴판에서 잘라냄)·`quiz.json SEORIJAE`·`src/img/seorijae-*` 교체(멱등) → `python build/thumbs.py`.
+- 메뉴 사진 좌표는 `ITEMS`의 (메뉴판 쪽, pt 박스) — 메뉴판(470×720pt)이 바뀌면 좌표를 다시 잡을 것.
+- 앱: `BRAND_META.SEORIJAE`(ko:true, 과정 14개). 브랜드 5개 → 전환 버튼 2열 + 마지막 1개 전체 폭(`.bsw.n4 button:last-child:nth-child(odd)`).
+- 화면 검증: `python build/verify_seorijae.py <포트|URL>` (→ `build/shots-seorijae/`), 시험은 `node build/quiz_audit.js 500`(SEORIJAE 포함).
