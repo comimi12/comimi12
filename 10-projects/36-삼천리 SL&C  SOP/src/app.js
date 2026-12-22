@@ -67,8 +67,8 @@
                  { g: '서비스', t: '고객이 자주 묻는 12가지', m: '자주 묻는 질문' }
                ] },
     // 한국 매장 — 어온가와 같은 입문 매뉴얼 양식(영업지원팀 2026.04). build/seorijae.py
-    SEORIJAE: { name: '서리재 직화', kr: '서리재 직화 · 방배점', mark: '서리재 직화', tag: '직화한식',
-                store: '서리재 직화 방배점', ko: true,
+    SEORIJAE: { name: '서리재 직화', kr: '서리재 직화 · 청주점', mark: '서리재 직화', tag: '직화한식',
+                store: '서리재 직화 청주점', ko: true,
                 positions: [
                   { id: 'hall', label: '홀 직원', group: 'FOH' },
                   { id: 'kitchen', label: '주방', group: 'BOH' },
