@@ -292,9 +292,8 @@ def build_pages():
         img_entry(setting_photo("set-drawer.jpg"), 0, full=True, cap="테이블 서랍"),
         B("비빔밥 코너 세팅", [
             "① [반찬 세팅] 비빔밥 재료 6종, 스페셜 반찬 2종, 소스 · 토핑 4종",
-            "② [기본 세팅] 상단 반찬 (아이스베이스), 하단 (비빔밥 그릇)",
-            "③ [이용 안내] 비빔밥 코너는 무제한 제공",
-            "④ [주의 사항] 1인 1메뉴 주문"]),
+            "② [이용 안내] 비빔밥 코너는 무제한 제공",
+            "③ [주의 사항] 1인 1메뉴 주문"]),
         img_entry(bibim_photo("top"), 0, plan=True, hd="비빔밥 코너 전체 (항공뷰)", cap="위에서 내려다본 배치"),
         img_entry(bibim_photo("a2"), 0, plan=True, hd="A 창가 쪽 — 나물 · 볶음"),
         img_entry(bibim_photo("b2"), 0, plan=True, hd="B 벽 쪽 — 겉절이 · 무침 · 소스 · 토핑"),
