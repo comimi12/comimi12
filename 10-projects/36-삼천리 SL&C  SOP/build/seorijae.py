@@ -4,7 +4,7 @@
 어온가(eonga.py)와 같은 영업지원팀 입문 매뉴얼 양식이라 같은 방식으로 만든다:
 문장은 이 파일에 옮겨 적고, 사진만 원본에서 뽑는다. 공용 함수(save_jpg·img_entry·B·page)는 eonga.py 것을 쓴다.
 
-  python build/seorijae.py     # src/data.json 의 서리재 덱 2개 교체 + quiz.json SEORIJAE + img/seorijae-*
+  python build/seorijae.py [--cached]   # src/data.json 의 서리재 덱 2개 교체 + quiz.json SEORIJAE + img/seorijae-*
 
 원본 (Desktop\\교육팀\\4. 신규매장매뉴얼, 교안\\오픈매장 매뉴얼\\서리재\\서리재방배 사진) — 2026-12-16 기준 DRM 아님:
   - 서리재 입문 매뉴얼 ( 방배 ).pptx / .pdf   — 19장(PDF는 6장 '기물 원본 배치'가 빠진 18쪽 → 7장 이후 PDF 쪽 = 장 - 1)
@@ -55,6 +55,11 @@ def P_(name):
 # ── 이미지 ─────────────────────────────────────────────
 _prs = None
 _pdfs = {}
+CACHED = "--cached" in sys.argv   # 글만 고칠 때: 이미 뽑아 둔 사진 재사용 (가격인상 메뉴판 PDF 렌더링이 몇 분 걸린다)
+
+
+def _reuse(name):
+    return CACHED and os.path.exists(os.path.join(IMG, P_(name)))
 
 
 def _cached(name, err):
@@ -67,6 +72,8 @@ def _cached(name, err):
 
 
 def pptx_pic(slide, shape_name, name, maxside=1000):
+    if _reuse(name):
+        return _cached(name, "")
     try:
         return _pptx_pic(slide, shape_name, name, maxside)
     except SystemExit:
@@ -95,6 +102,8 @@ def _pptx_pic(slide, shape_name, name, maxside=1000):
 
 def pdf_crop(path, page_no, box, name, dpi=200, unit="in", maxside=1400, q=86):
     """PDF 페이지 일부를 잘라 저장. box=(x, y, w, h) — 입문 매뉴얼은 PPTX 인치, 메뉴판은 pt."""
+    if _reuse(name):
+        return _cached(name, "")
     import fitz
     try:
         d = _pdfs.get(path) or _pdfs.setdefault(path, fitz.open(path))
@@ -134,6 +143,13 @@ K2 = "KakaoTalk_20260409_121904536%s.jpg"
 
 
 # ── SOP 페이지 ─────────────────────────────────────────
+def floor_plan():
+    """테이블 배치도 — 번호가 바뀌면 build/seorijae_floor.py 만 고친다."""
+    import subprocess
+    subprocess.run([sys.executable, os.path.join(HERE, "seorijae_floor.py")], check=True)
+    return "img/seorijae-floorplan.jpg", Image.open(os.path.join(IMG, "seorijae-floorplan.jpg")).size
+
+
 def build_pages():
     P = []
 
@@ -172,6 +188,7 @@ def build_pages():
              ("매장 이용", "1인 1메뉴 주문 (식사시간 2시간 이내로 운영)")]
     P.append(page(3, "우리 매장 정보", [
         B("", [], kind="kv", rows=[list(r) for r in facts]),
+        img_entry(floor_plan(), 0, plan=True, cap="홀 1~42 · 룸 R1~R5"),
         img_entry(pdf_crop(PDF, 3, (0.3, 6.85, 6.95, 3.05), "life.jpg", dpi=220), 0, full=True,
                   cap="슬기로운 서리재 생활"),
     ], badge="숙지 필수"))
