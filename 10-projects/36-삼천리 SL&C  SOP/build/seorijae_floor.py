@@ -6,7 +6,7 @@
 오른쪽 주방 안쪽(냉장고·창고)과 SUB ENT 쪽은 테이블이 없어 생략했다.
 
   python build/seorijae_floor.py   → src/img/seorijae-floorplan.jpg
-  python build/seorijae_floor.py --a4 <파일>   → A4 가로 300dpi 인쇄용만 저장
+  python build/seorijae_floor.py --a4 <파일>   → A4 가로 300dpi 여백 없는 인쇄용만 저장
 """
 import os
 import sys
@@ -19,16 +19,27 @@ X0, Y0, X1, Y1 = 195, 222, 1565, 1372   # 도면 좌표에서 그릴 범위
 Z = 1.4                                 # 출력 배율
 S = 2                                   # 2배로 그려서 줄인다
 K = Z * S
+A4 = "--a4" in sys.argv
+if A4:                                  # 바깥 벽이 종이 끝에 닿게. 글자·배지·의자는 늘리지 않고 가로 간격만 넓힌다
+    X0, Y0, X1, Y1 = 217.5, 243.5, 1542.5, 1315.5
+    K = 2480 * S / (Y1 - Y0)
+KX = 3508 * S / (X1 - X0) if A4 else K
 BLUE, ORANGE, DARK = (11, 99, 206), (200, 134, 50), (70, 78, 90)
 GRAY, LINE, RED = (143, 152, 163), (20, 20, 20), (200, 60, 40)
 HALL, ROOM, SERV, WOOD = (232, 241, 251), (251, 242, 226), (226, 226, 226), (214, 200, 182)
 
-img = Image.new("RGB", (round((X1 - X0) * K), round((Y1 - Y0) * K)), "white")
+img = Image.new("RGB", (round((X1 - X0) * KX), round((Y1 - Y0) * K)), "white")
 d = ImageDraw.Draw(img)
 
 
 def p(x, y):
-    return ((x - X0) * K, (y - Y0) * K)
+    return ((x - X0) * KX, (y - Y0) * K)
+
+
+def box(x, y, w, h):
+    """(x, y) 중심에서 좌우 w·상하 h — 가로로 늘어나지 않는 네모."""
+    cx, cy = p(x, y)
+    return (cx - w * K, cy - h * K, cx + w * K, cy + h * K)
 
 
 def R(x0, y0, x1, y1, fill="white", w=1.5, outline=LINE):
@@ -53,13 +64,13 @@ def text(x, y, s, size, fill=(100, 108, 120)):
 def badge(x, y, s, fill=BLUE):
     h = 21
     w = 29 if len(s) > 3 else max(h, 10 + 8 * len(s))   # R2-1은 옆 의자를 가리지 않게 좁게
-    d.rounded_rectangle(p(x - w - 2, y - h - 2) + p(x + w + 2, y + h + 2), radius=(h + 2) * K, fill="white")
-    d.rounded_rectangle(p(x - w, y - h) + p(x + w, y + h), radius=h * K, fill=fill)
+    d.rounded_rectangle(box(x, y, w + 2, h + 2), radius=(h + 2) * K, fill="white")
+    d.rounded_rectangle(box(x, y, w, h), radius=h * K, fill=fill)
     text(x, y, s, 19 if len(s) > 3 else 22, "white")
 
 
 def chair(x, y):
-    d.rounded_rectangle(p(x - 11, y - 11) + p(x + 11, y + 11), radius=4 * K, fill="white",
+    d.rounded_rectangle(box(x, y, 11, 11), radius=4 * K, fill="white",
                         outline=(70, 70, 70), width=round(1.5 * K))
 
 
@@ -87,7 +98,8 @@ L(1540, 973, 1540, 1313)
 L(218, 1313, 376, 1313)
 L(735, 1313, 1542, 1313)
 L(376, 1313, 735, 1313, 3, (120, 170, 220))
-L(912, 1318, 1350, 1318, 3, (120, 170, 220))
+wy = 1313 if A4 else 1318
+L(912, wy, 1350, wy, 3, (120, 170, 220))
 L(220, 667, 441, 667)
 for a, b in ((246, 420), (488, 667), (737, 884)):
     L(441, a, 441, b)
@@ -178,19 +190,16 @@ text(1202, 1061, "반찬 스테이션", 24, DARK)
 badge(1160, 617, "999", DARK)
 
 # ── 출입구 ──
-arrow(455, 1332, 0, -1)
-text(455, 1356, "입구", 20, RED)
+ey = 1262 if A4 else 1332                # A4는 바깥 여백이 없어 입구 표시를 안쪽에 둔다
+arrow(455, ey, 0, -1)
+text(455, ey + 24, "입구", 20, RED)
 arrow(1522, 942, 1, 0)
 text(1462, 942, "FIRE ENT", 18, RED)
 
-if "--a4" in sys.argv:
+if A4:
     out = sys.argv[sys.argv.index("--a4") + 1]
-    page, m = Image.new("RGB", (3508, 2480), "white"), 100   # 297×210mm, 여백 약 8mm
-    k = min((3508 - 2 * m) / img.width, (2480 - 2 * m) / img.height)
-    im = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
-    page.paste(im, ((3508 - im.width) // 2, (2480 - im.height) // 2))
-    page.save(out, dpi=(300, 300))
-    print("[OK]", out, page.size)
+    img.resize((3508, 2480), Image.LANCZOS).save(out, dpi=(300, 300))
+    print("[OK]", out)
     sys.exit()
 
 img = img.resize((round((X1 - X0) * Z), round((Y1 - Y0) * Z)), Image.LANCZOS)
