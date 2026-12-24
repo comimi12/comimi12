@@ -6,8 +6,10 @@
 오른쪽 주방 안쪽(냉장고·창고)과 SUB ENT 쪽은 테이블이 없어 생략했다.
 
   python build/seorijae_floor.py   → src/img/seorijae-floorplan.jpg
+  python build/seorijae_floor.py --a4 <파일>   → A4 가로 300dpi 인쇄용만 저장
 """
 import os
+import sys
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -180,6 +182,16 @@ arrow(455, 1332, 0, -1)
 text(455, 1356, "입구", 20, RED)
 arrow(1522, 942, 1, 0)
 text(1462, 942, "FIRE ENT", 18, RED)
+
+if "--a4" in sys.argv:
+    out = sys.argv[sys.argv.index("--a4") + 1]
+    page, m = Image.new("RGB", (3508, 2480), "white"), 100   # 297×210mm, 여백 약 8mm
+    k = min((3508 - 2 * m) / img.width, (2480 - 2 * m) / img.height)
+    im = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
+    page.paste(im, ((3508 - im.width) // 2, (2480 - im.height) // 2))
+    page.save(out, dpi=(300, 300))
+    print("[OK]", out, page.size)
+    sys.exit()
 
 img = img.resize((round((X1 - X0) * Z), round((Y1 - Y0) * Z)), Image.LANCZOS)
 img.save(OUT, "JPEG", quality=90, optimize=True)
