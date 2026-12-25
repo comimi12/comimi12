@@ -1,106 +1,246 @@
 # -*- coding: utf-8 -*-
-"""서리재 청주점 비빔밥 코너 — 항공뷰 그림 1장 + 실물 사진 4장 라벨. 라벨 글자 = 현장 네임택 그대로.
+"""서리재 청주점 비빔밥 코너 — 위에서 내려다본 배치 그림 3장(전체 · A면 · B면).
 
-근거: 2026-12-23 19:08 받은 변경 세팅 사진 4장(KakaoTalk_20261223_190840612*). 위에서 찍은 사진이 없어 전체는 그림으로 그린다.
-위치: A 창가(1~4번) 쪽 · B 벽(31~33번) 쪽 · C 창가 쪽에서 볼 때 오른쪽 끝 · D 왼쪽 끝(벽 쪽을 보고 놓임).
-  python build/seorijae_bibim.py   → src/img/seorijae-bibim-{top,a2,b2,c2,d2}.jpg
+근거: 2026-12-24 받은 '반찬바.pptx'(서리재 반찬바 세팅 매뉴얼) + 사용자 지시
+      — 인덕션 없음 · 전부 비빔밥바에 차갑게 · 밥솥에는 몽글 순두부만.
+음식은 그 PPT 사진에서 오려 접시 그림에 담는다. 이름은 현장 네임택, 토핑은 사진에 올라간 고명 기준.
+A면 = 창가(1~4번) 쪽, B면 = 벽(31~33번) 쪽. 번호는 각 면 앞에 서서 왼쪽 → 오른쪽.
+  python build/seorijae_bibim.py   → src/img/seorijae-bibim-{top,side-a,side-b}.jpg
 """
 import os
-from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.join(os.path.dirname(HERE), "src", "img")
 RAW = os.path.join(HERE, "_seorijae_src")
-DARK, BROWN = (45, 50, 58), (150, 84, 30)
+S = 2                                     # 2배로 그려서 줄인다
+BG, TOP, WELL, RIM = (247, 244, 239), (104, 88, 77), (74, 61, 54), (52, 33, 28)
+WHITE, SAND = (246, 243, 235), (196, 174, 150)
+INK, SUB, ORANGE, BLUE = (40, 44, 52), (166, 84, 20), (200, 120, 40), (11, 99, 206)
 
-# 이름: (자르기, 글자 크기, [(문구, 중심, 가리킬 점 | None)])
-SHOTS = {
-    "a": ((0, 150, 1600, 730), 70, [("통들깨\n무나물", (272, 520), None), ("아삭 궁채\n볶음", (826, 476), None),
-                                    ("호박고지\n볶음", (1268, 450), None)]),
-    "b": ((0, 135, 1600, 660), 60, [("알배추\n겉절이", (195, 440), None), ("된장 가지\n무침", (550, 462), None),
-                                    ("김 퓨레\n소스", (862, 395), None), ("매실\n고추장", (1100, 530), None),
-                                    ("김가루", (1310, 420), None), ("서리재\n참기름", (1480, 245), (1395, 310))]),
-    "c": ((0, 740, 1200, 1500), 56, [("시래기\n된장 지짐", (300, 985), None), ("몽글\n순두부", (895, 1010), None)]),
-    "d": ((0, 740, 1200, 1420), 56, [("김 퓨레\n청포묵", (430, 940), None)]),
+# 오려낼 음식: (사진, 원점x, 원점y, 배율, 윤곽) — 윤곽은 확대본 좌표
+CUT = {
+    "mu": ("a", 80, 570, 2.839, [(175, 235), (230, 150), (330, 90), (460, 35), (560, 50), (650, 75), (745, 110),
+                                 (750, 190), (680, 230), (660, 295), (560, 308), (330, 304), (240, 285)]),
+    "muk": ("a", 430, 575, 3.2, [(128, 340), (130, 260), (140, 190), (240, 130), (360, 68), (490, 82), (650, 112),
+                                 (740, 190), (790, 270), (750, 325), (690, 358), (400, 355)]),
+    "gung": ("a", 745, 580, 3.143, [(195, 230), (240, 140), (315, 80), (325, 35), (380, 25), (490, 50), (590, 100),
+                                    (640, 180), (695, 315), (620, 360), (330, 358), (260, 335), (200, 290)]),
+    "ho": ("a", 1060, 595, 2.885, [(140, 205), (150, 130), (175, 62), (270, 64), (390, 52), (490, 38), (530, 80),
+                                   (540, 135), (600, 185), (625, 250), (615, 318), (250, 318), (150, 240)]),
+    "bae": ("b", 400, 470, 2.97, [(140, 230), (230, 190), (330, 165), (460, 160), (530, 205), (575, 245), (615, 340),
+                                  (610, 395), (560, 440), (430, 455), (300, 455), (205, 420), (180, 350), (145, 290)]),
+    "gaji": ("b", 655, 480, 2.97, [(115, 180), (135, 105), (210, 80), (330, 75), (450, 95), (470, 180), (530, 240),
+                                   (590, 290), (635, 350), (620, 420), (550, 450), (360, 458), (220, 435), (150, 380), (115, 290)]),
+    "si": ("b", 875, 485, 2.882, [(165, 220), (230, 170), (320, 140), (340, 100), (430, 100), (520, 170), (640, 185),
+                                  (650, 240), (710, 330), (680, 400), (550, 430), (410, 450), (260, 400), (170, 310)]),
 }
+# key: (이름, 토핑, 접시 색, 소스·국물 색)
+MENU = {
+    "mu": ("통들깨\n무나물", "토핑 통들깨 · 쪽파", WHITE, (232, 200, 120)),
+    "muk": ("김 퓨레\n청포묵", "토핑 숙주 · 당근", WHITE, None),
+    "gung": ("아삭 궁채\n볶음", "", SAND, None),
+    "ho": ("호박고지\n볶음", "", SAND, None),
+    "bae": ("알배추\n겉절이", "", SAND, None),
+    "gaji": ("된장 가지\n무침", "토핑 쪽파\n된장 소스", WHITE, None),
+    "si": ("시래기\n된장 지짐", "", WHITE, (176, 150, 62)),
+    "kim": ("김 퓨레 소스", "", (112, 94, 78), (30, 27, 20)),
+    "go": ("매실 고추장", "", WHITE, (196, 48, 18)),
+    "oil": ("서리재\n참기름", "병째 배치", None, None),
+}
+SIDE_A = ["mu", "muk", "gung", "ho"]
+SIDE_B = ["ho", "bae", "gaji", "si", "kim", "go", "oil"]
 
 
 def font(n):
-    return ImageFont.truetype("C:/Windows/Fonts/malgunbd.ttf", n)
+    return ImageFont.truetype("C:/Windows/Fonts/malgunbd.ttf", round(n * S))
 
 
-def tag(d, s, xy, size, fill=DARK, tip=None):
-    if tip:
-        d.line(tuple(xy) + tuple(tip), fill="white", width=12)
-        d.line(tuple(xy) + tuple(tip), fill=fill, width=6)
-    f = font(size)
-    l, t, r, b = d.multiline_textbbox(xy, s, font=f, anchor="mm", align="center", spacing=6)
-    p = size * .28
-    d.rounded_rectangle((l - p, t - p * .8, r + p, b + p), radius=size * .36, fill=fill, outline="white", width=5)
-    d.multiline_text(xy, s, font=f, fill="white", anchor="mm", align="center", spacing=6)
+def food(key, w):
+    """사진 속 음식 더미를 위에서 본 둥근 더미로 편 그림(지름 w).
+
+    윤곽 안쪽을 방향별로 늘려 원에 맞춘다 — 음식의 결과 고명은 사진 그대로 남는다.
+    """
+    side, ox, oy, k, poly = CUT[key]
+    raw = Image.open(os.path.join(RAW, "bar-%s.jpg" % side)).convert("RGB")
+    pts = np.array([(ox + x / k, oy - 460 + y / k) for x, y in poly])
+    lo, hi = pts.min(0), pts.max(0)
+    Z = 4                                                    # 원본이 작아 먼저 키운 뒤 편다
+    big = raw.resize(tuple(int(v * Z) for v in np.ceil(hi) - np.floor(lo)), Image.LANCZOS,
+                     box=tuple(np.floor(lo)) + tuple(np.ceil(hi)))
+    src = np.asarray(big.filter(ImageFilter.UnsharpMask(5, 60, 2)), float)
+    q = (pts - (lo + hi) / 2) / ((hi - lo) / 2)              # -1 ~ 1 로 정규화한 윤곽
+    n = round(w * S)
+    yy, xx = np.mgrid[0:n, 0:n]
+    u, v = (xx + .5) / n * 2 - 1, (yy + .5) / n * 2 - 1
+    ang, rho = np.arctan2(v, u), np.hypot(u, v)
+    t = np.linspace(-np.pi, np.pi, 721)
+    reach = np.full(t.shape, 9.0)                            # 중심에서 각 방향 윤곽까지 거리
+    for a, b in zip(q, np.roll(q, -1, 0)):
+        e = b - a
+        den = np.cos(t) * e[1] - np.sin(t) * e[0]
+        with np.errstate(all="ignore"):
+            d, m = (a[0] * e[1] - a[1] * e[0]) / den, (a[0] * np.sin(t) - a[1] * np.cos(t)) / den
+        ok = (d > 0) & (m >= -1e-9) & (m <= 1 + 1e-9)
+        reach = np.where(ok, np.minimum(reach, d), reach)
+    reach = np.convolve(np.pad(reach[:-1], 24, "wrap"), np.ones(49) / 49, "valid")
+    reach = np.append(reach, reach[0]) * .93
+    ph = sum(map(ord, key))
+    edge = .93 + .025 * np.sin(5 * ang + ph) + .02 * np.sin(9 * ang + 2 * ph) + .012 * np.sin(23 * ang + ph)
+    f = rho / edge * np.interp(ang, t, reach)
+    H, W = src.shape[:2]
+    sx = np.clip((np.cos(ang) * f + 1) / 2 * (W - 1), 0, W - 1).astype(int)
+    sy = np.clip((np.sin(ang) * f + 1) / 2 * (H - 1), 0, H - 1).astype(int)
+    shade = 1.05 - .30 * np.clip(rho / edge, 0, 1) ** 4      # 가장자리를 살짝 어둡게 → 봉긋하게
+    im = Image.fromarray(np.clip(src[sy, sx] * shade[..., None], 0, 255).astype("uint8"))
+    m = Image.fromarray(np.where(rho <= edge, 255, 0).astype("uint8"))
+    return im.filter(ImageFilter.GaussianBlur(.6)), m.filter(ImageFilter.GaussianBlur(1.2 * S))
+
+
+class Board:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.im = Image.new("RGB", (w * S, h * S), BG)
+        self.d = ImageDraw.Draw(self.im)
+
+    def shadow(self, shape, xy, r=0, dy=8, blur=9, a=120):
+        g = blur * 3                                         # 그림자 주변만 계산한다
+        w, h = xy[2] - xy[0], xy[3] - xy[1]
+        m = Image.new("L", (round((w + 2 * g) * S), round((h + 2 * g) * S)), 0)
+        d, b = ImageDraw.Draw(m), (g * S, g * S, (g + w) * S, (g + h) * S)
+        d.ellipse(b, fill=a) if shape == "o" else d.rounded_rectangle(b, r * S, fill=a)
+        m = m.filter(ImageFilter.GaussianBlur(blur * S))
+        self.im.paste(Image.new("RGB", m.size, (15, 10, 8)), (round((xy[0] - g + 3) * S), round((xy[1] - g + dy) * S)), m)
+
+    def rect(self, x0, y0, x1, y1, r, fill, line=None, w=0):
+        self.d.rounded_rectangle((x0 * S, y0 * S, x1 * S, y1 * S), r * S, fill=fill, outline=line, width=w * S)
+
+    def disc(self, x, y, r, fill, line=None, w=0):
+        self.d.ellipse(((x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S), fill=fill, outline=line, width=w * S)
+
+    def text(self, x, y, s, size, fill=INK, anchor="mm"):
+        self.d.multiline_text((x * S, y * S), s, font=font(size), fill=fill, anchor=anchor, align="center", spacing=4 * S)
+
+    def tray(self, x0, y0, x1, y1):
+        self.rect(x0, y0, x1, y1, 18, RIM)
+        self.rect(x0 + 14, y0 + 14, x1 - 14, y1 - 14, 10, WELL)
+
+    def dish(self, key, x, y, r):
+        _, _, plate, sauce = MENU[key]
+        self.shadow("o", (x - r, y - r, x + r, y + r))
+        if key == "oil":                                     # 위에서 본 병
+            self.disc(x, y, r, (150, 92, 24), (96, 56, 12), 3)
+            self.disc(x, y, r * .72, (188, 124, 40))
+            self.disc(x, y, r * .42, (34, 34, 36), (90, 90, 92), 2)
+            return
+        dark = tuple(int(c * .86) for c in plate)
+        self.disc(x, y, r, plate, dark, 2)
+        self.disc(x, y, r * .84, tuple(int(c * .96) for c in plate), dark, 1)
+        if sauce:
+            self.disc(x, y, r * (.76 if key in ("kim", "go") else .74), sauce)
+        if key in ("kim", "go"):                             # 소스 윤기
+            hi = tuple(min(255, c + 45) for c in sauce)
+            q = r * .56
+            self.d.arc(((x - q) * S, (y - q) * S, (x + q) * S, (y + q) * S), 195, 265, fill=hi, width=5 * S)
+            return
+        im, m = food(key, r * 1.5)
+        q = r * .72
+        self.shadow("o", (x - q, y - q, x + q, y + q), dy=5, blur=5, a=110)
+        self.im.paste(im, (round(x * S - im.width / 2), round(y * S - im.height / 2)), m)
+
+    def num(self, x, y, n, r=25):
+        self.disc(x, y, r + 4, "white")
+        self.disc(x, y, r, ORANGE)
+        self.text(x, y - 1, str(n), r * 1.3, "white")
+
+    def label(self, x, y, key, size, w):
+        """접시 아래 이름표 — y = 위쪽 끝. 토핑이 있으면 아랫줄에 적는다."""
+        name, top = MENU[key][:2]
+        h = (name.count("\n") + 1) * size * 1.36
+        th = (top.count("\n") + 1) * size * 1.12 if top else 0
+        self.rect(x - w / 2, y, x + w / 2, y + h + th + 16, 14, "white")
+        self.text(x, y + 6 + h / 2, name, size)
+        if top:
+            fs = size * .74
+            tw = self.d.multiline_textbbox((0, 0), top, font=font(fs))[2] / S
+            fs *= min(1, (w - 24) / tw)
+            self.text(x, y + 6 + h + th / 2, top, fs, SUB if top.startswith("토핑") else (90, 98, 110))
+
+    def pill(self, x, y, s, size, fill):
+        b = self.d.textbbox((x * S, y * S), s, font=font(size), anchor="mm")
+        p = size * .55 * S
+        self.d.rounded_rectangle((b[0] - p, y * S - size * .85 * S, b[2] + p, y * S + size * .85 * S), size * .85 * S, fill=fill)
+        self.text(x, y, s, size, "white")
+
+    def out(self, name):
+        self.im.resize((self.w, self.h), Image.LANCZOS).save(
+            os.path.join(IMG, "seorijae-bibim-%s.jpg" % name), "JPEG", quality=90, optimize=True)
+
+
+def row_a(b, x0, x1, y, r, size):
+    c = (x1 - x0) / 4
+    for i, k in enumerate(SIDE_A):
+        x = x0 + c * (i + .5)
+        b.dish(k, x, y, r)
+        b.num(x - r * .8, y - r * .8, i + 1)
+        b.label(x, y + r + 16, k, size, c - 26)
+
+
+def row_b(b, x0, x1, y, r, size, flip):
+    """flip=True : 창가 쪽에서 본 방향(전체 그림) — 좌우 · 앞뒤가 뒤집힌다."""
+    c = (x1 - x0) / 6
+    X = lambda i: (x1 - c * (i + .5)) if flip else (x0 + c * (i + .5))
+    for i, k in enumerate(SIDE_B[:4]):
+        b.dish(k, X(i), y, r)
+        b.num(X(i) - r * .78, y - r * .78, i + 1)
+        b.label(X(i), y + r + 14, k, size, c - 14)
+    h, sr = size * 1.36 + 16, r * .66                       # 소스 2종은 앞뒤로
+    ys = [y - r + sr, y + r + sr + 34]
+    for k, yy in zip(("go", "kim") if flip else ("kim", "go"), ys):
+        b.dish(k, X(4), yy, sr)
+        b.num(X(4) - sr * .95, yy - sr * .7, SIDE_B.index(k) + 1)
+        b.label(X(4), yy + sr + 8, k, size * .82, c - 10)
+    b.dish("oil", X(5), y, r * .5)
+    b.num(X(5) - r * .55, y - r * .55, 7)
+    b.label(X(5), y + r + 14, "oil", size, c - 14)
 
 
 def top_view():
-    """위에서 내려다본 배치 — 아래 = 창가 쪽, 위 = 벽 쪽"""
-    S = 2
-    W, H = 1500, 1130
-    im = Image.new("RGB", (W * S, H * S), (240, 236, 229))
-    d = ImageDraw.Draw(im)
-
-    def box(x0, y0, x1, y1, r, fill, line=None, w=0):
-        d.rounded_rectangle((x0 * S, y0 * S, x1 * S, y1 * S), r * S, fill=fill, outline=line, width=w * S)
-
-    def disc(x, y, rx, ry, fill, line=(90, 70, 50)):
-        d.ellipse(((x - rx + 5) * S, (y - ry + 8) * S, (x + rx + 5) * S, (y + ry + 8) * S), fill=(38, 28, 23))
-        d.ellipse(((x - rx) * S, (y - ry) * S, (x + rx) * S, (y + ry) * S), fill=fill, outline=line, width=2 * S)
-        d.ellipse(((x - rx * .8) * S, (y - ry * .8) * S, (x + rx * .8) * S, (y + ry * .8) * S), outline=line, width=S)
-
-    TAN, CREAM, CLAY = (176, 148, 122), (240, 228, 196), (150, 118, 92)
-    box(20, 90, 1480, 1040, 18, (92, 74, 62), (60, 46, 38), 4)              # 상판
-    for y0, y1 in ((130, 530), (610, 1000)):                               # 냉장 트레이 2칸
-        box(290, y0, 1010, y1, 14, (62, 34, 26))
-        box(308, y0 + 18, 992, y1 - 18, 8, (112, 92, 78))
-    # B 뒷줄(벽 쪽) — 벽 쪽에서 본 순서의 좌우 반전
-    row_b = [("서리재\n참기름", 372, 235, 42, 42, (40, 40, 42)), ("김가루", 480, 415, 72, 72, CREAM),
-             ("매실\n고추장", 590, 235, 72, 72, CREAM), ("김 퓨레\n소스", 690, 415, 72, 72, CLAY),
-             ("된장 가지\n무침", 790, 235, 88, 78, CREAM), ("알배추\n겉절이", 905, 415, 82, 88, TAN)]
-    row_a = [("통들깨\n무나물", 425, 805, 105, 105, TAN), ("아삭 궁채\n볶음", 655, 805, 105, 105, CREAM),
-             ("호박고지\n볶음", 878, 805, 98, 98, TAN)]
-    for _, x, y, rx, ry, c in row_a + row_b:
-        disc(x, y, rx, ry, c)
-    box(48, 200, 262, 470, 10, (66, 36, 34))                               # D 인덕션
-    box(60, 212, 250, 458, 6, (18, 18, 20))
-    disc(155, 335, 88, 80, CREAM)
-    box(1034, 650, 1242, 930, 10, (66, 36, 34))                            # C 인덕션
-    box(1046, 662, 1230, 918, 6, (18, 18, 20))
-    d.ellipse((1068 * S, 720 * S, 1208 * S, 860 * S), outline=(200, 200, 200), width=2 * S)
-    box(1262, 670, 1462, 910, 70, (246, 245, 243), (190, 186, 182), 3)     # C 밥솥
-    im = im.resize((W, H), Image.LANCZOS)
-    d = ImageDraw.Draw(im)
-    for s, x, y, *_ in row_a + row_b:
-        tag(d, s, (x, y), 40 if y < 600 else 46)
-    tag(d, "김 퓨레\n청포묵", (155, 335), 42)
-    tag(d, "시래기\n된장 지짐", (1138, 790), 40)
-    tag(d, "몽글\n순두부", (1362, 790), 42)
-    for s, xy in (("A", (650, 965)), ("B", (650, 130)), ("C", (1250, 610)), ("D", (155, 160))):
-        tag(d, s, xy, 44, BROWN)
-    d.text((750, 45), "▲ 벽 쪽 (31 ~ 33번 테이블)", font=font(42), fill=(90, 80, 70), anchor="mm")
-    d.text((750, 1085), "▼ 창가 쪽 (1 ~ 4번 테이블)", font=font(42), fill=(90, 80, 70), anchor="mm")
-    return im
+    b = Board(1800, 1440)
+    b.text(900, 46, "▲ 벽 쪽 (31 ~ 33번 테이블)", 44, (96, 84, 74))
+    b.text(900, 1396, "▼ 창가 쪽 (1 ~ 4번 테이블)", 44, (96, 84, 74))
+    b.shadow("r", (24, 92, 1776, 1348), 26, 10, 12, 70)
+    b.rect(24, 92, 1776, 1348, 26, TOP)
+    b.tray(54, 172, 1476, 700)
+    b.tray(54, 790, 1476, 1318)
+    b.pill(765, 133, "B면  차갑게", 40, BLUE)
+    b.pill(765, 746, "A면  차갑게", 40, BLUE)
+    row_b(b, 74, 1456, 320, 104, 42, True)
+    row_a(b, 74, 1456, 950, 136, 48)
+    # 밥솥 — 몽글 순두부만
+    b.shadow("r", (1508, 850, 1748, 1100), 80)
+    b.rect(1508, 850, 1748, 1100, 80, (250, 249, 247), (205, 200, 194), 3)
+    b.rect(1526, 868, 1730, 1082, 66, (242, 240, 237), (222, 218, 213), 2)
+    b.disc(1628, 960, 46, (250, 249, 247), (190, 186, 181), 3)
+    b.pill(1628, 806, "밥솥", 40, ORANGE)
+    b.rect(1508, 1118, 1748, 1250, 14, "white")
+    b.text(1628, 1182, "몽글\n순두부", 48)
+    b.out("top")
 
 
-def save(im, key):
-    im.save(os.path.join(IMG, "seorijae-bibim-%s.jpg" % key), "JPEG", quality=88, optimize=True)
+def side(name, h, rows):
+    b = Board(1600, h)
+    b.rect(0, 0, 1600, h, 0, TOP)
+    b.tray(24, 24, 1576, h - 24)
+    rows(b)
+    b.out(name)
 
 
 def main():
-    save(top_view(), "top")
-    for key, (box, size, items) in SHOTS.items():
-        im = Image.open(os.path.join(RAW, "bibim2-%s.jpg" % key)).convert("RGB")
-        d = ImageDraw.Draw(im)
-        for s, xy, tip in items:
-            tag(d, s, xy, size, tip=tip)
-        save(im.crop(box), key + "2")
+    top_view()
+    side("side-a", 710, lambda b: row_a(b, 46, 1554, 228, 172, 58))
+    side("side-b", 640, lambda b: row_b(b, 46, 1554, 190, 118, 48, False))
 
 
 if __name__ == "__main__":
