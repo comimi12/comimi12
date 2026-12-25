@@ -2,7 +2,7 @@
 """서리재 청주점 비빔밥 코너 — 위에서 내려다본 배치 그림 3장(전체 · A면 · B면).
 
 근거: 2026-12-24 받은 '반찬바.pptx'(서리재 반찬바 세팅 매뉴얼) + 사용자 지시
-      — 김가루 포함(PPT에는 없지만 제공, 고추장·김 퓨레와 삼각형 배치) · B면 호박고지 제외(반찬 3개) · 인덕션 없음 · 전부 비빔밥바에 차갑게 · 밥솥에는 몽글 순두부만.
+      — 김가루 포함(PPT에는 없지만 제공, 김 퓨레·고추장과 한 줄) · 참기름은 트레이 밖 상판에 따로 · B면 호박고지 제외(반찬 3개) · 인덕션 없음 · 전부 비빔밥바에 차갑게 · 밥솥에는 몽글 순두부만.
 음식은 그 PPT 사진에서 오려 접시 그림에 담는다. 이름은 현장 네임택, 토핑은 사진에 올라간 고명 기준(사용자 확인 완료).
 A면 = 창가(1~4번) 쪽, B면 = 벽(31~33번) 쪽. 번호는 각 면 앞에 서서 왼쪽 → 오른쪽.
   python build/seorijae_bibim.py   → src/img/seorijae-bibim-{top,side-a,side-b}.jpg
@@ -45,13 +45,13 @@ MENU = {
     "bae": ("알배추\n겉절이", "", SAND, None),
     "gaji": ("된장 가지\n무침", "토핑 쪽파\n된장 소스", WHITE, None),
     "si": ("시래기\n된장 지짐", "", WHITE, (176, 150, 62)),
-    "kim": ("김 퓨레 소스", "", (112, 94, 78), (30, 27, 20)),
-    "go": ("매실 고추장", "", WHITE, (196, 48, 18)),
+    "kim": ("김 퓨레\n소스", "", (112, 94, 78), (30, 27, 20)),
+    "go": ("매실\n고추장", "", WHITE, (196, 48, 18)),
     "flake": ("김가루", "", WHITE, None),
-    "oil": ("서리재\n참기름", "병째 배치", None, None),
+    "oil": ("서리재 참기름", "병째 배치", None, None),
 }
 SIDE_A = ["mu", "muk", "gung", "ho"]
-SIDE_B = ["bae", "gaji", "si", "kim", "go", "flake", "oil"]
+SIDE_B = ["bae", "gaji", "si", "kim", "flake", "go", "oil"]
 
 
 def font(n):
@@ -220,53 +220,59 @@ def row_a(b, x0, x1, y, r, size):
         b.label(x, y + r + 16, k, size, c - 26)
 
 
-def row_b(b, x0, x1, y, e, size, flip):
-    """반찬 3 · 삼각형으로 놓은 소스·김가루 3 · 참기름. e = 타원 접시가 차지하는 반폭.
-
-    flip=True : 창가 쪽에서 본 방향(전체 그림) — 좌우 · 앞뒤가 뒤집힌다.
-    """
-    W = x1 - x0
-    X = lambda t: x1 - W * t if flip else x0 + W * t
-    c = W * .195
+def b_half(pill=False):
+    """B면을 벽 쪽에 선 사람 시야로 — 위 = 상판(참기름), 아래 = 냉장 트레이(반찬 3 · 소스와 김가루 3)."""
+    b = Board(1600, 720 if not pill else 744)
+    b.rect(0, 0, b.w, b.h, 0, TOP)
+    b.tray(10, 170, 1590, 710)
+    x0, W, e, size = 26, 1548, 120, 48
+    y = 170 + 18 + e
     for i, k in enumerate(SIDE_B[:3]):
-        x = X(.195 * (i + .5))
+        x = x0 + W * .19 * (i + .5)
         b.oval_dish(k, x, y, e / .855)                       # 타원 접시를 45도로
         b.num(x - e * .7, y - e * .7, i + 1)
-        b.label(x, y + e + 14, k, size, c - 26)
-    # 삼각형 : 벽 쪽에서 볼 때 뒤 가운데 = 김 퓨레, 앞 왼쪽 = 고추장, 앞 오른쪽 = 김가루
-    sr, w = e * .56, W * .145
-    back, front = y - e + sr, y + e + sr + 30
-    if flip:
-        back, front = front, back
-    for n, (k, t, yy) in enumerate((("kim", .73, back), ("go", .655, front), ("flake", .805, front)), 4):
-        b.dish(k, X(t), yy, sr)
-        b.num(X(t) - sr * .95, yy - sr * .7, n)
-        b.label(X(t), yy + sr + 8, k, size * .82, (w if k != "kim" else w * 1.12) - 10)
-    b.dish("oil", X(.94), y, e * .5)
-    b.num(X(.94) - e * .5, y - e * .5, 7)
-    b.label(X(.94), y + e + 14, "oil", size, W * .12 - 8)
+        b.label(x, y + e + 8, k, size, W * .19 - 24)
+    for i, k in enumerate(SIDE_B[3:6]):                      # 김 퓨레 · 김가루 · 고추장 한 줄
+        x, r = x0 + W * (.57 + .1433 * (i + .5)), 88
+        b.dish(k, x, y, r)
+        b.num(x - r * .85, y - r * .8, i + 4)
+        b.label(x, y + e + 8, k, size, W * .1433 - 20)
+    x = x0 + W * .69                                         # 참기름은 트레이 밖 상판에 따로
+    b.dish("oil", x, 86, 62)
+    b.num(x - 62, 38, 7)
+    b.rect(x + 84, 22, x + 424, 150, 14, "white")
+    b.text(x + 254, 62, MENU["oil"][0], size)
+    b.text(x + 254, 118, MENU["oil"][1], size * .74, (90, 98, 110))
+    if pill:
+        b.pill(x0 + W * .285, 86, "B면  차갑게", 46, BLUE)
+    return b
+
+
+def caption(b, y, name, where):
+    b.pill(620, y, name + "  차갑게", 46, BLUE)
+    b.text(820, y, "▼ " + where, 46, (96, 84, 74), "lm")
 
 
 def top_view():
-    b = Board(1800, 1440)
-    b.text(900, 46, "▲ 벽 쪽 (31 ~ 33번 테이블)", 44, (96, 84, 74))
-    b.text(900, 1396, "▼ 창가 쪽 (1 ~ 4번 테이블)", 44, (96, 84, 74))
-    b.shadow("r", (24, 92, 1776, 1348), 26, 10, 12, 70)
-    b.rect(24, 92, 1776, 1348, 26, TOP)
-    b.tray(54, 172, 1476, 700)
-    b.tray(54, 790, 1476, 1318)
-    b.pill(765, 133, "B면  차갑게", 40, BLUE)
-    b.pill(765, 746, "A면  차갑게", 40, BLUE)
-    row_b(b, 74, 1456, 322, 118, 42, True)
-    row_a(b, 74, 1456, 950, 136, 48)
+    """전체 — 아래 A면은 창가에서, 위 B면은 벽 쪽에서 바로 읽히도록 마주 보게 그린다."""
+    b = Board(2000, 1530)
+    b.shadow("r", (24, 104, 1976, 1426), 26, 10, 12, 70)
+    b.rect(24, 104, 1976, 1426, 26, TOP)
+    cap = Board(2000, 100)
+    caption(cap, 48, "B면", "벽 쪽 (31 ~ 33번 테이블)")
+    b.im.paste(cap.im.rotate(180), (0, 0))
+    b.im.paste(b_half().im.rotate(180), (50 * S, 130 * S))   # 트레이 140~680 · 상판 680~850
+    b.tray(60, 850, 1640, 1396)
+    row_a(b, 76, 1624, 1008, 140, 52)
     # 밥솥 — 몽글 순두부만
-    b.shadow("r", (1508, 850, 1748, 1100), 80)
-    b.rect(1508, 850, 1748, 1100, 80, (250, 249, 247), (205, 200, 194), 3)
-    b.rect(1526, 868, 1730, 1082, 66, (242, 240, 237), (222, 218, 213), 2)
-    b.disc(1628, 960, 46, (250, 249, 247), (190, 186, 181), 3)
-    b.pill(1628, 806, "밥솥", 40, ORANGE)
-    b.rect(1508, 1118, 1748, 1250, 14, "white")
-    b.text(1628, 1182, "몽글\n순두부", 48)
+    b.shadow("r", (1684, 930, 1944, 1200), 86)
+    b.rect(1684, 930, 1944, 1200, 86, (250, 249, 247), (205, 200, 194), 3)
+    b.rect(1704, 950, 1924, 1180, 70, (242, 240, 237), (222, 218, 213), 2)
+    b.disc(1814, 1050, 50, (250, 249, 247), (190, 186, 181), 3)
+    b.pill(1814, 882, "밥솥", 46, ORANGE)
+    b.rect(1684, 1220, 1944, 1366, 14, "white")
+    b.text(1814, 1291, "몽글\n순두부", 52)
+    caption(b, 1480, "A면", "창가 쪽 (1 ~ 4번 테이블)")
     b.out("top")
 
 
@@ -281,7 +287,7 @@ def side(name, h, rows):
 def main():
     top_view()
     side("side-a", 710, lambda b: row_a(b, 46, 1554, 228, 172, 58))
-    side("side-b", 640, lambda b: row_b(b, 46, 1554, 188, 130, 48, False))
+    b_half(pill=True).out("side-b")
 
 
 if __name__ == "__main__":
