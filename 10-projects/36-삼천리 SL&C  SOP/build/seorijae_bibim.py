@@ -116,8 +116,9 @@ class Board:
     def rect(self, x0, y0, x1, y1, r, fill, line=None, w=0):
         self.d.rounded_rectangle((x0 * S, y0 * S, x1 * S, y1 * S), r * S, fill=fill, outline=line, width=w * S)
 
-    def disc(self, x, y, r, fill, line=None, w=0):
-        self.d.ellipse(((x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S), fill=fill, outline=line, width=w * S)
+    def disc(self, x, y, r, fill, line=None, w=0, q=1):
+        """q = 세로/가로 비율 (1이면 원, 작으면 가로로 긴 타원)"""
+        self.d.ellipse(((x - r) * S, (y - r * q) * S, (x + r) * S, (y + r * q) * S), fill=fill, outline=line, width=w * S)
 
     def text(self, x, y, s, size, fill=INK, anchor="mm"):
         self.d.multiline_text((x * S, y * S), s, font=font(size), fill=fill, anchor=anchor, align="center", spacing=4 * S)
@@ -126,27 +127,30 @@ class Board:
         self.rect(x0, y0, x1, y1, 18, RIM)
         self.rect(x0 + 14, y0 + 14, x1 - 14, y1 - 14, 10, WELL)
 
-    def dish(self, key, x, y, r):
+    def dish(self, key, x, y, r, oval=1):
         _, _, plate, sauce = MENU[key]
-        self.shadow("o", (x - r, y - r, x + r, y + r))
+        self.shadow("o", (x - r, y - r * oval, x + r, y + r * oval))
         if key == "oil":                                     # 위에서 본 병
             self.disc(x, y, r, (150, 92, 24), (96, 56, 12), 3)
             self.disc(x, y, r * .72, (188, 124, 40))
             self.disc(x, y, r * .42, (34, 34, 36), (90, 90, 92), 2)
             return
         dark = tuple(int(c * .86) for c in plate)
-        self.disc(x, y, r, plate, dark, 2)
-        self.disc(x, y, r * .84, tuple(int(c * .96) for c in plate), dark, 1)
+        self.disc(x, y, r, plate, dark, 2, oval)
+        self.disc(x, y, r * .84, tuple(int(c * .96) for c in plate), dark, 1, oval)
         if sauce:
-            self.disc(x, y, r * (.76 if key in ("kim", "go") else .74), sauce)
+            self.disc(x, y, r * (.76 if key in ("kim", "go") else .74), sauce, q=oval)
         if key in ("kim", "go"):                             # 소스 윤기
             hi = tuple(min(255, c + 45) for c in sauce)
             q = r * .56
             self.d.arc(((x - q) * S, (y - q) * S, (x + q) * S, (y + q) * S), 195, 265, fill=hi, width=5 * S)
             return
         im, m = food(key, r * 1.5)
+        if oval != 1:
+            wh = (im.width, round(im.height * oval))
+            im, m = im.resize(wh, Image.LANCZOS), m.resize(wh, Image.LANCZOS)
         q = r * .72
-        self.shadow("o", (x - q, y - q, x + q, y + q), dy=5, blur=5, a=110)
+        self.shadow("o", (x - q, y - q * oval, x + q, y + q * oval), dy=5, blur=5, a=110)
         self.im.paste(im, (round(x * S - im.width / 2), round(y * S - im.height / 2)), m)
 
     def num(self, x, y, n, r=25):
@@ -192,8 +196,8 @@ def row_b(b, x0, x1, y, r, size, flip):
     c = (x1 - x0) / 6
     X = lambda i: (x1 - c * (i + .5)) if flip else (x0 + c * (i + .5))
     for i, k in enumerate(SIDE_B[:4]):
-        b.dish(k, X(i), y, r)
-        b.num(X(i) - r * .78, y - r * .78, i + 1)
+        b.dish(k, X(i), y + r * .1, r * 1.05, .72)            # B면 음식 4개는 타원 접시
+        b.num(X(i) - r * .85, y - r * .55, i + 1)
         b.label(X(i), y + r + 14, k, size, c - 14)
     h, sr = size * 1.36 + 16, r * .66                       # 소스 2종은 앞뒤로
     ys = [y - r + sr, y + r + sr + 34]
