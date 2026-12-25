@@ -6,8 +6,10 @@
 음식은 그 PPT 사진에서 오려 접시 그림에 담는다. 이름은 현장 네임택, 토핑은 사진에 올라간 고명 기준(사용자 확인 완료).
 A면 = 창가(1~4번) 쪽, B면 = 벽(31~33번) 쪽. 번호는 각 면 앞에 서서 왼쪽 → 오른쪽.
   python build/seorijae_bibim.py   → src/img/seorijae-bibim-{top,side-a,side-b}.jpg
+  python build/seorijae_bibim.py --a4 <파일>   → 전체 그림만 A4 가로 300dpi 여백 없이 저장
 """
 import os
+import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -271,7 +273,7 @@ def top_view():
     b.rect(1846, 1124, 2090, 1282, 14, "white")
     b.text(1968, 1201, "몽글\n순두부", 56)
     caption(b, 1406, "A면", "창가 쪽 (1 ~ 4번 테이블)")
-    b.out("top")
+    return b
 
 
 def side(name, h, rows):
@@ -282,8 +284,21 @@ def side(name, h, rows):
     b.out(name)
 
 
+def a4(path):
+    global S
+    S = 4                                                    # 인쇄용은 더 크게 그린다
+    im = top_view().im
+    im = im.resize((3508, round(3508 * im.height / im.width)), Image.LANCZOS)
+    page = Image.new("RGB", (3508, 2480), BG)                # 남는 위아래 몇 mm는 같은 바탕색
+    page.paste(im, (0, (2480 - im.height) // 2))
+    page.save(path, dpi=(300, 300))
+    print("[OK]", path, page.size)
+
+
 def main():
-    top_view()
+    if "--a4" in sys.argv:
+        return a4(sys.argv[sys.argv.index("--a4") + 1])
+    top_view().out("top")
     side("side-a", 710, lambda b: row_a(b, 46, 1554, 228, 172, 58))
     b_half(pill=True).out("side-b")
 
