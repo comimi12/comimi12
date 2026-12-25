@@ -2,8 +2,8 @@
 """서리재 청주점 비빔밥 코너 — 위에서 내려다본 배치 그림 3장(전체 · A면 · B면).
 
 근거: 2026-12-24 받은 '반찬바.pptx'(서리재 반찬바 세팅 매뉴얼) + 사용자 지시
-      — 인덕션 없음 · 전부 비빔밥바에 차갑게 · 밥솥에는 몽글 순두부만.
-음식은 그 PPT 사진에서 오려 접시 그림에 담는다. 이름은 현장 네임택, 토핑은 사진에 올라간 고명 기준.
+      — 김가루 포함(PPT에는 없지만 제공, 고추장·김 퓨레와 삼각형 배치) · B면 호박고지 제외(반찬 3개) · 인덕션 없음 · 전부 비빔밥바에 차갑게 · 밥솥에는 몽글 순두부만.
+음식은 그 PPT 사진에서 오려 접시 그림에 담는다. 이름은 현장 네임택, 토핑은 사진에 올라간 고명 기준(사용자 확인 완료).
 A면 = 창가(1~4번) 쪽, B면 = 벽(31~33번) 쪽. 번호는 각 면 앞에 서서 왼쪽 → 오른쪽.
   python build/seorijae_bibim.py   → src/img/seorijae-bibim-{top,side-a,side-b}.jpg
 """
@@ -47,10 +47,11 @@ MENU = {
     "si": ("시래기\n된장 지짐", "", WHITE, (176, 150, 62)),
     "kim": ("김 퓨레 소스", "", (112, 94, 78), (30, 27, 20)),
     "go": ("매실 고추장", "", WHITE, (196, 48, 18)),
+    "flake": ("김가루", "", WHITE, None),
     "oil": ("서리재\n참기름", "병째 배치", None, None),
 }
 SIDE_A = ["mu", "muk", "gung", "ho"]
-SIDE_B = ["ho", "bae", "gaji", "si", "kim", "go", "oil"]
+SIDE_B = ["bae", "gaji", "si", "kim", "go", "flake", "oil"]
 
 
 def font(n):
@@ -140,6 +141,16 @@ class Board:
         self.disc(x, y, r * .84, tuple(int(c * .96) for c in plate), dark, 1, oval)
         if sauce:
             self.disc(x, y, r * (.76 if key in ("kim", "go") else .74), sauce, q=oval)
+        if key == "flake":                                   # 김가루 — 잘게 부순 김 조각
+            g = np.random.default_rng(7)
+            self.disc(x, y, r * .7, (24, 30, 22))
+            for a, q, t, w in zip(g.uniform(0, 6.28, 900), g.uniform(0, 1, 900) ** .5 * r * .72,
+                                  g.uniform(0, 3.14, 900), g.uniform(2, 6, 900)):
+                cx, cy, v = x + q * np.cos(a), y + q * np.sin(a), g.uniform(.6, 2.1)
+                dx, dy = np.cos(t) * w, np.sin(t) * w
+                self.d.line(((cx - dx) * S, (cy - dy) * S, (cx + dx) * S, (cy + dy) * S),
+                            fill=(int(26 * v), int(36 * v), int(24 * v)), width=round(1.6 * S))
+            return
         if key in ("kim", "go"):                             # 소스 윤기
             hi = tuple(min(255, c + 45) for c in sauce)
             q = r * .56
@@ -181,7 +192,8 @@ class Board:
         h = (name.count("\n") + 1) * size * 1.36
         th = (top.count("\n") + 1) * size * 1.12 if top else 0
         self.rect(x - w / 2, y, x + w / 2, y + h + th + 16, 14, "white")
-        self.text(x, y + 6 + h / 2, name, size)
+        nw = self.d.multiline_textbbox((0, 0), name, font=font(size))[2] / S
+        self.text(x, y + 6 + h / 2, name, size * min(1, (w - 20) / nw))
         if top:
             fs = size * .74
             tw = self.d.multiline_textbbox((0, 0), top, font=font(fs))[2] / S
@@ -208,23 +220,31 @@ def row_a(b, x0, x1, y, r, size):
         b.label(x, y + r + 16, k, size, c - 26)
 
 
-def row_b(b, x0, x1, y, r, size, flip):
-    """flip=True : 창가 쪽에서 본 방향(전체 그림) — 좌우 · 앞뒤가 뒤집힌다."""
-    c = (x1 - x0) / 6
-    X = lambda i: (x1 - c * (i + .5)) if flip else (x0 + c * (i + .5))
-    for i, k in enumerate(SIDE_B[:4]):
-        b.oval_dish(k, X(i), y, r * 1.2)                     # B면 음식 4개는 타원 접시를 45도로
-        b.num(X(i) - r * .72, y - r * .72, i + 1)
-        b.label(X(i), y + r + 14, k, size, c - 14)
-    h, sr = size * 1.36 + 16, r * .66                       # 소스 2종은 앞뒤로
-    ys = [y - r + sr, y + r + sr + 34]
-    for k, yy in zip(("go", "kim") if flip else ("kim", "go"), ys):
-        b.dish(k, X(4), yy, sr)
-        b.num(X(4) - sr * .95, yy - sr * .7, SIDE_B.index(k) + 1)
-        b.label(X(4), yy + sr + 8, k, size * .82, c - 10)
-    b.dish("oil", X(5), y, r * .5)
-    b.num(X(5) - r * .55, y - r * .55, 7)
-    b.label(X(5), y + r + 14, "oil", size, c - 14)
+def row_b(b, x0, x1, y, e, size, flip):
+    """반찬 3 · 삼각형으로 놓은 소스·김가루 3 · 참기름. e = 타원 접시가 차지하는 반폭.
+
+    flip=True : 창가 쪽에서 본 방향(전체 그림) — 좌우 · 앞뒤가 뒤집힌다.
+    """
+    W = x1 - x0
+    X = lambda t: x1 - W * t if flip else x0 + W * t
+    c = W * .195
+    for i, k in enumerate(SIDE_B[:3]):
+        x = X(.195 * (i + .5))
+        b.oval_dish(k, x, y, e / .855)                       # 타원 접시를 45도로
+        b.num(x - e * .7, y - e * .7, i + 1)
+        b.label(x, y + e + 14, k, size, c - 26)
+    # 삼각형 : 벽 쪽에서 볼 때 뒤 가운데 = 김 퓨레, 앞 왼쪽 = 고추장, 앞 오른쪽 = 김가루
+    sr, w = e * .56, W * .145
+    back, front = y - e + sr, y + e + sr + 30
+    if flip:
+        back, front = front, back
+    for n, (k, t, yy) in enumerate((("kim", .73, back), ("go", .655, front), ("flake", .805, front)), 4):
+        b.dish(k, X(t), yy, sr)
+        b.num(X(t) - sr * .95, yy - sr * .7, n)
+        b.label(X(t), yy + sr + 8, k, size * .82, (w if k != "kim" else w * 1.12) - 10)
+    b.dish("oil", X(.94), y, e * .5)
+    b.num(X(.94) - e * .5, y - e * .5, 7)
+    b.label(X(.94), y + e + 14, "oil", size, W * .12 - 8)
 
 
 def top_view():
@@ -237,7 +257,7 @@ def top_view():
     b.tray(54, 790, 1476, 1318)
     b.pill(765, 133, "B면  차갑게", 40, BLUE)
     b.pill(765, 746, "A면  차갑게", 40, BLUE)
-    row_b(b, 74, 1456, 320, 104, 42, True)
+    row_b(b, 74, 1456, 322, 118, 42, True)
     row_a(b, 74, 1456, 950, 136, 48)
     # 밥솥 — 몽글 순두부만
     b.shadow("r", (1508, 850, 1748, 1100), 80)
@@ -261,7 +281,7 @@ def side(name, h, rows):
 def main():
     top_view()
     side("side-a", 710, lambda b: row_a(b, 46, 1554, 228, 172, 58))
-    side("side-b", 640, lambda b: row_b(b, 46, 1554, 190, 118, 48, False))
+    side("side-b", 640, lambda b: row_b(b, 46, 1554, 188, 130, 48, False))
 
 
 if __name__ == "__main__":
