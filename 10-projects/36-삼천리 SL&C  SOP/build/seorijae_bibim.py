@@ -153,6 +153,23 @@ class Board:
         self.shadow("o", (x - q, y - q * oval, x + q, y + q * oval), dy=5, blur=5, a=110)
         self.im.paste(im, (round(x * S - im.width / 2), round(y * S - im.height / 2)), m)
 
+    def oval_dish(self, key, x, y, r, q=.68, deg=45):
+        """타원 접시를 비스듬히 — 따로 그린 접시를 deg 만큼 돌려 얹는다."""
+        n = round(r * 1.1)
+        t = Board(2 * n, 2 * n)
+        t.dish(key, n, n, r, q)
+        m = Image.new("L", t.im.size, 0)
+        ImageDraw.Draw(m).ellipse(((n - r) * S, (n - r * q) * S, (n + r) * S, (n + r * q) * S), fill=255)
+        im, m = (v.rotate(deg, Image.BICUBIC) for v in (t.im, m))
+        m = m.filter(ImageFilter.GaussianBlur(1))
+        at = (round((x - n) * S), round((y - n) * S))
+        g = 27 * S                                           # 그림자
+        sh = Image.new("L", (m.width + 2 * g, m.height + 2 * g), 0)
+        sh.paste(m.point(lambda v: v * 120 // 255), (g, g))
+        sh = sh.filter(ImageFilter.GaussianBlur(9 * S))
+        self.im.paste(Image.new("RGB", sh.size, (15, 10, 8)), (at[0] - g + 3 * S, at[1] - g + 8 * S), sh)
+        self.im.paste(im, at, m)
+
     def num(self, x, y, n, r=25):
         self.disc(x, y, r + 4, "white")
         self.disc(x, y, r, ORANGE)
@@ -196,8 +213,8 @@ def row_b(b, x0, x1, y, r, size, flip):
     c = (x1 - x0) / 6
     X = lambda i: (x1 - c * (i + .5)) if flip else (x0 + c * (i + .5))
     for i, k in enumerate(SIDE_B[:4]):
-        b.dish(k, X(i), y + r * .1, r * 1.05, .72)            # B면 음식 4개는 타원 접시
-        b.num(X(i) - r * .85, y - r * .55, i + 1)
+        b.oval_dish(k, X(i), y, r * 1.2)                     # B면 음식 4개는 타원 접시를 45도로
+        b.num(X(i) - r * .72, y - r * .72, i + 1)
         b.label(X(i), y + r + 14, k, size, c - 14)
     h, sr = size * 1.36 + 16, r * .66                       # 소스 2종은 앞뒤로
     ys = [y - r + sr, y + r + sr + 34]
