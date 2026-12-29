@@ -97,7 +97,7 @@ def main():
         info = next(p for p in d["pages"] if p["title"] == "우리 매장 정보")
         info["blocks"] = [dict(head=k, lines=[v], kind="meta", x=0, w=6.7, y=i / 10.0) for i, (k, v) in enumerate(FACTS)]
         plan = next(im for im in info["images"] if im.get("plan"))
-        plan.update(src="img/eonga-dogok-floorplan.jpg", h=4.78)   # build/eonga_dogok_floor.py
+        plan.update(src="img/eonga-dogok-floorplan.jpg", h=4.24)   # build/eonga_dogok_floor.py
         bar = next(p for p in d["pages"] if p["title"] == "반찬 바")
         bar["images"][0] = dict(src="img/eonga-dogok-banchan-map.jpg", y=0.0, x=0, w=6.0, h=9.93, plan=True,
                                 hd="반찬 스테이션 배치", cap="고객이 홀에서 이용")   # build/eonga_dogok_banchan.py

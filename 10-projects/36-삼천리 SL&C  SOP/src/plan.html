@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=6, viewport-fit=cover">
+<title>배치도 크게 보기 · A4 인쇄</title>
+<!-- 배치도 확대 보기 + A4 인쇄. app.js 의 plan 그림이 plan.html?src=img/…&t=제목 으로 연다 -->
+<style>
+*{ box-sizing:border-box; margin:0 }
+body{ background:#EEF0F3; color:#1B2430; font-family:-apple-system,'Malgun Gothic','Apple SD Gothic Neo',sans-serif }
+.bar{ position:sticky; top:0; left:0; z-index:2; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px; background:#fff; border-bottom:1px solid #D9DEE5 }
+.bar b{ flex:1 1 200px; font-size:16px; word-break:keep-all }
+.bar div{ display:flex; gap:8px; flex:1 1 300px; justify-content:flex-end }
+.bar button,.bar a{ font-family:inherit; font-size:15px; font-weight:700; min-height:46px; padding:0 12px; flex:1 1 0; max-width:170px; justify-content:center; white-space:nowrap; border-radius:12px; border:1px solid #C9D0DA;
+  background:#fff; color:#1B2430; text-decoration:none; display:inline-flex; align-items:center; cursor:pointer }
+.bar button.p{ background:#0F2F54; border-color:#0F2F54; color:#fff }
+.pg{ padding:12px }
+.pg img{ display:block; width:100%; max-width:1500px; margin:0 auto; background:#fff; box-shadow:0 2px 14px rgba(20,35,60,.14) }
+.tip{ text-align:center; font-size:13px; color:#5B6675; padding:2px 12px 20px }
+@media print{
+  html,body{ background:#fff; height:100% }
+  .bar,.tip{ display:none }
+  .pg{ padding:0; height:100%; display:flex; align-items:center; justify-content:center; overflow:hidden }
+  .pg img{ width:100%; height:100%; max-width:none; object-fit:contain; box-shadow:none }
+}
+</style>
+<style id="page">@page{ size:A4 landscape; margin:5mm }</style>
+</head>
+<body>
+<div class="bar"><b id="t">배치도</b><div><button class="p" id="pr">A4 인쇄</button><a id="dl" download>이미지 저장</a><button id="cl">닫기</button></div></div>
+<div class="pg"><img id="im" alt="배치도"></div>
+<p class="tip">두 손가락으로 확대해서 볼 수 있습니다. 인쇄 창에서 PDF로 저장할 수도 있습니다.</p>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), src = q.get('src') || '', t = q.get('t') || '배치도';
+  var im = document.getElementById('im'), pr = document.getElementById('pr');
+  if (!/^img\/[\w.\-]+\.(jpg|png)$/.test(src)) { document.querySelector('.pg').textContent = '그림을 찾을 수 없습니다.'; pr.hidden = true; return; }
+  document.getElementById('t').textContent = t; document.title = t;
+  im.onload = function () {   // 세로로 긴 그림은 A4 세로로
+    document.getElementById('page').textContent = '@page{ size:A4 ' + (im.naturalWidth >= im.naturalHeight ? 'landscape' : 'portrait') + '; margin:5mm }';
+  };
+  im.src = src;
+  var dl = document.getElementById('dl'); dl.href = src; dl.download = t + '.' + src.split('.').pop();
+  pr.onclick = function () { window.print(); };
+  document.getElementById('cl').onclick = function () {
+    if (history.length > 1) history.back(); else { window.close(); location.href = './'; }
+  };
+})();
+</script>
+</body>
+</html>

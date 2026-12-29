@@ -822,9 +822,9 @@
       } else if (im.plan) {
         // 테이블 배치도: 자르지 않고 통째로, 눌러서 원본 크기로 확대
         fig = '<figure class="shot plan"><div class="plan-hd">' + (im.hd ? esc(im.hd) : L('Table Layout', '테이블 배치도')) + '</div>'
-          + '<a href="' + esc(im.src) + '" target="_blank" rel="noopener"><img src="' + esc(im.src)
+          + '<a href="plan.html?src=' + encodeURIComponent(im.src) + '&amp;t=' + encodeURIComponent(storeOf(S.brand).nm + ' ' + storeOf(S.brand).br + ' ' + (im.hd || '테이블 배치도')) + '"><img src="' + esc(im.src)
           + '" alt="Table layout" loading="lazy"></a><figcaption>'
-          + (im.cap ? esc(im.cap) + ' · ' : '') + L('Tap to enlarge', '눌러서 크게 보기') + '</figcaption></figure>';
+          + (im.cap ? esc(im.cap) + ' · ' : '') + L('Tap to enlarge · print A4', '눌러서 크게 보기 · A4 인쇄') + '</figcaption></figure>';
       } else if (im.w >= 3 && r > 1.7) {
         fig = '<figure class="shot pan"><div class="pan-in"><img src="' + esc(im.src)
           + '" alt="" loading="lazy"></div><figcaption>' + L('Swipe ← → to read it all', '좌우로 밀어서 전체 보기')

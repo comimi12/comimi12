@@ -2,7 +2,8 @@
 """어온가 도곡점 테이블 배치도 — 서리재·상림숯집 배치도와 같은 그림체로 직접 그린 개념도.
 
 근거: 2026-12-28 받은 도면 캡처(KakaoTalk_20261228_183234157.png, 콜벨·무전기 배치안).
-좌표 = 캡처의 (860, 80)을 원점으로 3배 확대한 값. 주방은 테이블이 없어 가로를 54%로 줄여 그린다(kx).
+좌표 = 캡처의 (860, 80)을 원점으로 3배 확대한 값. 주방은 테이블이 없어 가로를 86%로 줄여 그린다(kx)
+— 전체가 A4 가로 비율(3508×2480, 300dpi)이 되게 맞춘 값이라 바깥 벽이 종이 끝까지 온다. 건물 밖인 왼쪽 위에는 제목·범례를 둔다.
 
   python build/eonga_dogok_floor.py   → src/img/eonga-dogok-floorplan.jpg
 """
@@ -10,19 +11,21 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "img", "eonga-dogok-floorplan.jpg")
-X0, Y0, X1, Y1 = -640, 165, 1500, 1870
-Z, S = 0.95, 2
-K = Z * S
+Y0, Y1, X1 = 180, 1840, 1364
+A4 = (3508, 2480)
+X0 = X1 - (Y1 - Y0) * A4[0] / A4[1]
+S = 1.5                                 # 크게 그려서 줄인다
+K = A4[1] * S / (Y1 - Y0)
 BLUE, DARK, TEAL = (11, 99, 206), (70, 78, 90), (20, 122, 132)
 GRAY, LINE, RED, GLASS = (143, 152, 163), (20, 20, 20), (200, 60, 40), (120, 170, 220)
 HALL, ROOM, SERV, WOOD = (232, 241, 251), (251, 242, 226), (226, 226, 226), (214, 200, 182)
 
-img = Image.new("RGB", (round((X1 - X0) * K), round((Y1 - Y0) * K)), "white")
+img = Image.new("RGB", (round(A4[0] * S), round(A4[1] * S)), "white")
 d = ImageDraw.Draw(img)
 
 
 def kx(x):
-    return 30 + (x - 1350) * 0.54
+    return 30 + (x - 1350) * 0.8635
 
 
 def p(x, y):
@@ -194,19 +197,43 @@ L(kx(1145), 1562, 0, 1562)
 R(kx(1145), 1240, kx(1265), 1350, GRAY)
 
 # ── 주방 ──
-text(-300, 965, "주방", 44)
-text(-512, 1490, "워크인", 32)
-text(-270, 1630, "프렙존", 32)
-tag(-418, 868, "빌프린터", TEAL)
-tag(-130, 1060, "빌프린터", TEAL)
-tag(-200, 1290, "벨 · 빌프린터", TEAL)
-tag(-250, 1390, "빌프린터", TEAL)
-tag(-270, 1702, "빌프린터", TEAL)
+text(-498, 965, "주방", 44)
+text(-836, 1490, "워크인", 32)
+text(-450, 1630, "프렙존", 32)
+tag(-687, 868, "빌프린터", TEAL)
+tag(-226, 1060, "빌프린터", TEAL)
+tag(-338, 1290, "벨 · 빌프린터", TEAL)
+tag(-418, 1390, "빌프린터", TEAL)
+tag(-450, 1702, "빌프린터", TEAL)
 
-# ── 입구 ──
-d.polygon([p(1376, 657), p(1412, 634), p(1412, 680)], fill=RED)
-text(1450, 657, "입구", 33, RED)
+# ── 입구 (A4 바깥 여백이 없어 문 안쪽에 표시) ──
+L(1352, 570, 1352, 745, 6, GLASS)
+d.polygon([p(1286, 657), p(1326, 632), p(1326, 682)], fill=RED)
+text(1240, 657, "입구", 36, RED)
 
-img = img.resize((round((X1 - X0) * Z), round((Y1 - Y0) * Z)), Image.LANCZOS)
-img.save(OUT, "JPEG", quality=90, optimize=True)
+# ── 제목 · 범례 ──
+LX = kx(185) + 8
+d.text(p(LX, 236), "어온가 도곡점", font=font(66), fill=(15, 47, 84), anchor="lm")
+d.text(p(LX, 312), "테이블 배치도", font=font(42), fill=DARK, anchor="lm")
+d.text(p(LX, 368), "테이블 18개 (1~11번 · 21~27번)", font=font(30), fill=(100, 108, 120), anchor="lm")
+L(LX, 412, LX + 700, 412, 2.5, (200, 206, 214))
+
+
+def legend(x, y, s):
+    d.text(p(x + 58, y), s, font=font(28), fill=DARK, anchor="lm")
+
+
+for x, y, s in ((LX, 462, "테이블 번호"), (LX, 530, "의자"), (LX, 598, "벤치 · 소파 좌석"), (LX, 666, "붙박이 가구 · 카운터"),
+                (LX + 380, 462, "홀 포스 · 벨"), (LX + 380, 530, "주방 프린터 · 벨"), (LX + 380, 598, "세미룸"), (LX + 380, 666, "주방 구역")):
+    legend(x, y, s)
+R(LX, 440, LX + 44, 484, BLUE, 0, r=22)
+text(LX + 22, 461, "1", 26, "white")
+chair(LX + 22, 530)
+seat(LX + 22, 598)
+for y, c in ((462, DARK), (530, TEAL), (598, ROOM), (666, SERV)):
+    R(LX + 380, y - 17, LX + 424, y + 17, c, 0 if y < 590 else 2, GRAY, r=7)
+R(LX, 649, LX + 44, 683, WOOD, 2, GRAY, r=4)
+
+img = img.resize(A4, Image.LANCZOS)
+img.save(OUT, "JPEG", quality=88, optimize=True, dpi=(300, 300))
 print("[OK]", OUT, img.size)
