@@ -4,7 +4,7 @@
   python build/eonga_dogok.py     # src/data.json · quiz.json 만 고친다 (원본 PPTX 불필요, 여러 번 돌려도 같다)
 
 eonga.py(고양점)를 다시 돌린 뒤에는 이 스크립트도 다시 돌린다.
-도곡점만의 내용은 고양점을 건드리지 말고 여기에 더한다. 사진·배치도는 고양점 것을 함께 쓴다.
+도곡점만의 내용은 고양점을 건드리지 말고 여기에 더한다. 사진은 고양점 것을 함께 쓰고, 배치도는 eonga_dogok_floor.py 로 따로 그린다.
 """
 import copy, io, json, os, sys
 
@@ -54,6 +54,8 @@ def main():
         d["sub"] = STORE
         info = next(p for p in d["pages"] if p["title"] == "우리 매장 정보")
         info["blocks"] = [dict(head=k, lines=[v], kind="meta", x=0, w=6.7, y=i / 10.0) for i, (k, v) in enumerate(FACTS)]
+        plan = next(im for im in info["images"] if im.get("plan"))
+        plan.update(src="img/eonga-dogok-floorplan.jpg", h=4.78)   # build/eonga_dogok_floor.py
         s = json.dumps(d["pages"], ensure_ascii=False)
         for a, b in TEXT:
             assert s.count(a) == 1, "고양점 문구가 바뀜: " + a
