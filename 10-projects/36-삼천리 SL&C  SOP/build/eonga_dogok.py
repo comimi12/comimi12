@@ -28,6 +28,35 @@ TEXT = [
     ("유모차는 대기 공간에 주차하시면 됩니다.", "유모차는 매장 통유리창으로 매장 밖에 보관합니다."),
     ("무료 주차 가능합니다.", "지하주차장 이용하시면 됩니다. 런치에는 2시간 이용 가능합니다."),
 ]
+# 반찬 운영 — 도곡점은 정식·차림 모두 기본 3찬만 세팅, 나머지는 반찬바 셀프 (사용자 지시 2026-12-28)
+# 기본 3찬 구성·응대 멘트는 업무연락 '1/5 어온가 판매가 조정 및 메뉴·운영 변경'(2026-12-18) ③
+SET3 = "기본 3찬(배추김치 · 보리갓김치 · 깻잎조림)"
+SAY3 = "“어온가는 남도식으로 반찬을 넉넉하게 차려드려요. 기본 반찬 외에 반찬바에 준비된 찬도 마음껏 가져다드세요.”"
+OLD_SAY = "“반찬은 저쪽 반찬바에 준비되어 있습니다. 원하시는 만큼 무한으로 남도식 반찬을 즐기시면 됩니다.”"
+SELF = SET3 + "만 세팅 — 나머지 반찬은 반찬바 셀프 이용 안내"
+# (고양점 문구, 도곡점 문구, 매뉴얼에 나오는 횟수)
+BANCHAN = [
+    ("1인 정식은 반찬 제공 X — 고객님께 사전 멘트", SELF, 1),
+    (OLD_SAY, SAY3, 1),
+    ("된장찌개 + 계란찜 + 남도식 반찬 12종 (+반찬바 이용 가능)", "된장찌개 + 계란찜 + 기본 3찬 (나머지 반찬은 반찬바 셀프 이용)", 1),
+    ("메인 + 솥밥 + 된장찌개 + 계란찜 + 남도식 반찬", "메인 + 솥밥 + 된장찌개 + 계란찜 + 기본 3찬", 1),
+    ("반찬 10찬은 반찬기 사용 — 나무 트레이 사용 X", SET3 + "만 반찬기에 세팅 — 나무 트레이 사용 X", 1),
+    ("스페셜 반찬 2찬은 스페셜 반찬기 사용", "나머지 반찬은 세팅하지 않고 반찬바 셀프 이용 안내 (아래 사진은 12찬 세팅 예시 — 반찬은 3찬만 놓습니다)", 1),
+    ("반찬 12 — 좌우 배치", "기본 3찬 — 나머지는 반찬바 셀프", 2),
+    ("직원 · 반찬은 반찬바에서 직접 골라 담아 드시면 됩니다. 그릇은 반찬바 하단에 있습니다.",
+     "직원 · (기본 3찬을 놓으며) " + SAY3[1:-1] + " 그릇은 반찬바 하단에 있습니다.", 1),
+    ("제철 재료로 준비한 남도식 반찬 12종을 직접 골라 담아 드시면 됩니다.",
+     "기본 반찬 3가지는 테이블에 준비해 드리고, 나머지 남도식 반찬은 반찬바에서 직접 골라 담아 드시면 됩니다.", 1),
+    ("1인 정식은 반찬을 테이블에 내지 않습니다 — 주문 시 반찬바 이용을 먼저 안내",
+     "정식 · 차림 모두 " + SET3 + "만 테이블에 세팅합니다", 1),
+]
+MENU_TEXT = [
+    (OLD_SAY, SAY3),
+    ("1인 정식은 반찬 제공 X — 반찬바 이용을 사전 안내", SELF),
+    ("반찬 10찬은 반찬기(나무 트레이 X), 스페셜 2찬은 스페셜 반찬기", SELF),
+    ("반찬 : 찬기 10 + 스페셜 반찬기 2 + ", "반찬 : 찬기 3 (기본 3찬) + "),
+    ("+ 반찬 12종", "+ 기본 3찬"),
+]
 # 고양점 문제 → 도곡점 문제 (첫 보기가 정답)
 QUIZ = {
     "유모차를 가지고 오신 고객께 드리는 안내는?": (
@@ -36,7 +65,15 @@ QUIZ = {
     "어온가 스타필드 고양점의 주차 안내는?": (
         "어온가 도곡점의 주차 안내는?",
         ["지하주차장 이용 (런치 2시간)", "지상 주차장 이용 (런치 1시간)", "매장 앞 노상 주차", "주차 불가"]),
+    "1인 정식을 주문한 고객의 반찬은?": (
+        "정식 · 차림을 주문한 고객의 반찬은?",
+        ["기본 3찬만 세팅하고 나머지는 반찬바 셀프 이용을 안내한다", "테이블에 12찬을 모두 차려 드린다",
+         "반찬을 내지 않고 반찬바만 안내한다", "반찬이 없다고 안내한다"]),
+    "남도식 모둠 생선조림 차림에 함께 나가지 않는 것은?": (
+        "남도식 모둠 생선조림 차림에 함께 나가지 않는 것은?", ["된장찌개", "계란찜", "흑미 솥밥", "기본 3찬"]),
 }
+QUIZ_ADD = [("처음 테이블에 세팅하는 기본 3찬은?",
+             ["배추김치 · 보리갓김치 · 깻잎조림", "배추김치 · 어묵볶음 · 다시마", "알타리백김치 · 호박고지 · 깻잎조림", "도토리묵 · 낙지 애호박초회 · 배추김치"])]
 
 
 def load(name):
@@ -50,13 +87,28 @@ def main():
         d["brand"] = BRAND
         d["id"] = d["id"].replace("eonga-", "eonga-dogok-")
         if d["kind"] != "manual":
+            s = json.dumps(d["items"], ensure_ascii=False)
+            for a, b in MENU_TEXT:
+                assert a in s, "고양점 문구가 바뀜: " + a
+                s = s.replace(a, b)
+            d["items"] = json.loads(s)
             continue
         d["sub"] = STORE
         info = next(p for p in d["pages"] if p["title"] == "우리 매장 정보")
         info["blocks"] = [dict(head=k, lines=[v], kind="meta", x=0, w=6.7, y=i / 10.0) for i, (k, v) in enumerate(FACTS)]
         plan = next(im for im in info["images"] if im.get("plan"))
         plan.update(src="img/eonga-dogok-floorplan.jpg", h=4.78)   # build/eonga_dogok_floor.py
+        bar = next(p for p in d["pages"] if p["title"] == "반찬 바")
+        bar["images"][0] = dict(src="img/eonga-dogok-banchan-map.jpg", y=0.0, x=0, w=6.0, h=9.93, plan=True,
+                                hd="반찬 스테이션 배치", cap="고객이 홀에서 이용")   # build/eonga_dogok_banchan.py
+        use = next(b for b in bar["blocks"] if b["head"] == "반찬바 이용 기준")
+        use["lines"].insert(1, "나머지 반찬은 고객이 반찬바에서 셀프로 이용 — 첫 세팅 때 모든 테이블에 안내")
+        say = next(b for b in bar["blocks"] if b["head"] == "반찬바 응대")
+        say["lines"].insert(0, SAY3)
         s = json.dumps(d["pages"], ensure_ascii=False)
+        for a, b, n in BANCHAN:
+            assert s.count(a) == n, "고양점 문구가 바뀜: " + a
+            s = s.replace(a, b)
         for a, b in TEXT:
             assert s.count(a) == 1, "고양점 문구가 바뀜: " + a
             s = s.replace(a, b)
@@ -74,6 +126,7 @@ def main():
             q, o = QUIZ[m["q"][1]]
             m["q"], m["o"], hit = ["", q], [["", x] for x in o], hit + 1
     assert hit == len(QUIZ), "고양점 문제 문구가 바뀜"
+    mc += [dict(q=["", q], o=[["", x] for x in o]) for q, o in QUIZ_ADD]
     quiz[BRAND] = dict(mc=mc)
     io.open(os.path.join(SRC, "quiz.json"), "w", encoding="utf-8", newline="\r\n").write(
         json.dumps(quiz, ensure_ascii=False, indent=1))
