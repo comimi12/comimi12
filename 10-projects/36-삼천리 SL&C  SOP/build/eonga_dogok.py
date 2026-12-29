@@ -29,8 +29,8 @@ TEXT = [
     ("무료 주차 가능합니다.", "지하주차장 이용하시면 됩니다. 런치에는 2시간 이용 가능합니다."),
 ]
 # 반찬 운영 — 도곡점은 정식·차림 모두 기본 3찬만 세팅, 나머지는 반찬바 셀프 (사용자 지시 2026-12-28)
-# 기본 3찬 구성·응대 멘트는 업무연락 '1/5 어온가 판매가 조정 및 메뉴·운영 변경'(2026-12-18) ③
-SET3 = "기본 3찬(배추김치 · 보리갓김치 · 깻잎조림)"
+# 기본 3찬은 매일 바뀌므로 반찬 이름을 적지 않는다 (사용자 지시 2026-12-28). 응대 멘트는 업무연락 '1/5 어온가 판매가 조정 및 메뉴·운영 변경'(2026-12-18) ③
+SET3 = "기본 3찬(매일 변경)"
 SAY3 = "“어온가는 남도식으로 반찬을 넉넉하게 차려드려요. 기본 반찬 외에 반찬바에 준비된 찬도 마음껏 가져다드세요.”"
 OLD_SAY = "“반찬은 저쪽 반찬바에 준비되어 있습니다. 원하시는 만큼 무한으로 남도식 반찬을 즐기시면 됩니다.”"
 SELF = SET3 + "만 세팅 — 나머지 반찬은 반찬바 셀프 이용 안내"
@@ -72,8 +72,6 @@ QUIZ = {
     "남도식 모둠 생선조림 차림에 함께 나가지 않는 것은?": (
         "남도식 모둠 생선조림 차림에 함께 나가지 않는 것은?", ["된장찌개", "계란찜", "흑미 솥밥", "기본 3찬"]),
 }
-QUIZ_ADD = [("처음 테이블에 세팅하는 기본 3찬은?",
-             ["배추김치 · 보리갓김치 · 깻잎조림", "배추김치 · 어묵볶음 · 다시마", "알타리백김치 · 호박고지 · 깻잎조림", "도토리묵 · 낙지 애호박초회 · 배추김치"])]
 
 
 def load(name):
@@ -99,12 +97,16 @@ def main():
         plan = next(im for im in info["images"] if im.get("plan"))
         plan.update(src="img/eonga-dogok-floorplan.jpg", h=4.24)   # build/eonga_dogok_floor.py
         bar = next(p for p in d["pages"] if p["title"] == "반찬 바")
-        bar["images"][0] = dict(src="img/eonga-dogok-banchan-map.jpg", y=0.0, x=0, w=6.0, h=9.93, plan=True,
+        bar["images"][0] = dict(src="img/eonga-dogok-banchan-map.jpg", y=0.0, x=0, w=6.0, h=4.24, plan=True,
                                 hd="반찬 스테이션 배치", cap="고객이 홀에서 이용")   # build/eonga_dogok_banchan.py
-        # 2인·4인 세팅 사진은 12찬 차림이라 뺀다 (사용자 지시 2026-12-28) — 도곡점 3찬 사진을 받으면 여기서 넣는다
+        # 2인·4인 세팅 사진은 12찬 차림이라 3찬 합성 예시로 바꾼다 (build/eonga_dogok_table.py)
         table = next(p for p in d["pages"] if p["title"] == "기본 세팅")
-        table["images"] = [im for im in table["images"] if im["src"] not in ("img/eonga-set-2p.jpg", "img/eonga-set-4p.jpg")]
-        assert len(table["images"]) == 1
+        for im in table["images"]:
+            for k, h in (("2p", 5.35), ("4p", 3.75)):
+                if im["src"] == "img/eonga-set-%s.jpg" % k:
+                    im.update(src="img/eonga-dogok-set-%s.jpg" % k, h=h, full=True,
+                              cap="%s인 한상차림 세팅 예시 (합성 사진) — 기본 3찬은 매일 바뀝니다" % k[0])
+        assert sum("dogok-set" in im["src"] for im in table["images"]) == 2
         use = next(b for b in bar["blocks"] if b["head"] == "반찬바 이용 기준")
         use["lines"].insert(1, "나머지 반찬은 고객이 반찬바에서 셀프로 이용 — 첫 세팅 때 모든 테이블에 안내")
         say = next(b for b in bar["blocks"] if b["head"] == "반찬바 응대")
@@ -130,7 +132,6 @@ def main():
             q, o = QUIZ[m["q"][1]]
             m["q"], m["o"], hit = ["", q], [["", x] for x in o], hit + 1
     assert hit == len(QUIZ), "고양점 문제 문구가 바뀜"
-    mc += [dict(q=["", q], o=[["", x] for x in o]) for q, o in QUIZ_ADD]
     quiz[BRAND] = dict(mc=mc)
     io.open(os.path.join(SRC, "quiz.json"), "w", encoding="utf-8", newline="\r\n").write(
         json.dumps(quiz, ensure_ascii=False, indent=1))
