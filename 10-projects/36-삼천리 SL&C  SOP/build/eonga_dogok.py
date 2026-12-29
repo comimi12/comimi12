@@ -97,7 +97,7 @@ def main():
         plan = next(im for im in info["images"] if im.get("plan"))
         plan.update(src="img/eonga-dogok-floorplan.jpg", h=4.24)   # build/eonga_dogok_floor.py
         bar = next(p for p in d["pages"] if p["title"] == "반찬 바")
-        bar["images"][0] = dict(src="img/eonga-dogok-banchan-map.jpg", y=0.0, x=0, w=6.0, h=4.24, plan=True,
+        bar["images"][0] = dict(src="img/eonga-dogok-banchan-map.jpg", y=0.0, x=0, w=6.0, h=2.78, plan=True,
                                 hd="반찬 스테이션 배치", cap="고객이 홀에서 이용")   # build/eonga_dogok_banchan.py
         # 2인·4인 세팅 사진은 12찬 차림이라 3찬 합성 예시로 바꾼다 (build/eonga_dogok_table.py)
         table = next(p for p in d["pages"] if p["title"] == "기본 세팅")
