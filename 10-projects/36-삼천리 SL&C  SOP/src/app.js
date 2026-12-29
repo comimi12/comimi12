@@ -19,8 +19,8 @@
     WASA: { name: 'IZAKAYA WASA', kr: '이자카야 와사 · 스시 · 로바타',
             mark: 'WASA', tag: '이자카야 · 스시' },
     // 한국 매장 — 화면 문구·본문 모두 한글만 쓴다(ko). 원본 구성이 달라 과정·포지션을 따로 둔다.
-    EONGA: { name: '어온가', kr: '어온가 · 남도 직화 정찬', mark: '어온가', tag: '남도 생선구이',
-             store: '어온가 도곡점', ko: true,
+    EONGA: { name: '어온가-고양점', kr: '어온가-고양점 · 남도 직화 정찬', mark: '어온가-고양점', tag: '남도 생선구이',
+             store: '어온가 스타필드 고양점', ko: true,
              positions: [
                { id: 'hall', label: '홀 서버', group: 'FOH' },
                { id: 'cashier', label: '캐셔 · 안내', group: 'FOH' },
@@ -67,7 +67,7 @@
                  { g: '서비스', t: '고객이 자주 묻는 12가지', m: '자주 묻는 질문' }
                ] },
     // 한국 매장 — 어온가와 같은 입문 매뉴얼 양식(영업지원팀 2026.04). build/seorijae.py
-    SEORIJAE: { name: '서리재 직화', kr: '서리재 직화 · 청주점', mark: '서리재 직화', tag: '직화한식',
+    SEORIJAE: { name: '서리재 직화-청주점', kr: '서리재 직화 · 청주점', mark: '서리재 직화-청주점', tag: '직화한식',
                 store: '서리재 직화 청주점', ko: true,
                 positions: [
                   { id: 'hall', label: '홀 직원', group: 'FOH' },
@@ -92,6 +92,22 @@
                   { g: '서비스', t: '고객이 자주 묻는 11가지', m: '자주 묻는 질문' }
                 ] }
   };
+  // 어온가 도곡점 — 고양점과 과정·포지션이 같다. 진도·시험은 따로 쌓인다. build/eonga_dogok.py
+  BRAND_META.EONGA_DOGOK = {
+    name: '어온가-도곡점', kr: '어온가-도곡점 · 남도 직화 정찬', mark: '어온가-도곡점', tag: '남도 생선구이',
+    store: '어온가 도곡점', ko: true,
+    positions: BRAND_META.EONGA.positions, course: BRAND_META.EONGA.course
+  };
+  // 매장 선택 화면·상단 매장 표시줄 — br: 매장(지점), area: 묶음, ini: 색 타일 글자
+  var STORE_META = {
+    EONGA: { nm: '어온가', br: '고양점', area: 'KR', ini: '어' },
+    EONGA_DOGOK: { nm: '어온가', br: '도곡점', area: 'KR', ini: '어' },
+    SANGLIM: { nm: '상림숯집', br: '', area: 'KR', ini: '상' },
+    SEORIJAE: { nm: '서리재 직화', br: '청주점', area: 'KR', ini: '서' },
+    KSC: { nm: 'KALBI SOCIAL CLUB', br: 'BREA', area: 'US', ini: 'K' },
+    WASA: { nm: 'IZAKAYA WASA', br: 'BREA', area: 'US', ini: 'W' }
+  };
+  function storeOf(b) { return STORE_META[b] || { nm: (BRAND_META[b] || {}).name || b, br: '', area: 'KR', ini: b.charAt(0) }; }
   function isKo(b) { return !!(BRAND_META[b] || {}).ko; }
   function KO() { return isKo(S.brand); }
   /** 한글 전용 브랜드면 국문만, 아니면 "영문 · 국문" */
@@ -102,6 +118,7 @@
   var KEY = 'slnc-sop-v1';
   var S = {
     brand: 'KSC', theme: '',
+    picked: 0,     // 매장을 직접 고른 적이 있는가 — 없으면 첫 화면에서 매장 선택부터 보여준다
     me: { name: '', phone: '', pos: '', posLabel: '', start: '' },
     done: {},      // "deckId:n" | "menu:deckId:chip"  ->  ISO 날짜
     study: {},     // 같은 키 -> { s: 머문 초, d: 스크롤 도달 % }
@@ -118,13 +135,15 @@
     if (raw) {
       var o = JSON.parse(raw);
       Object.keys(o || {}).forEach(function (k) { S[k] = o[k]; });
+      // 이 화면이 생기기 전부터 쓰던 기기 — 쓰던 매장을 그대로 이어 간다
+      if (o && o.picked == null) S.picked = (S.brand !== 'KSC' || (S.me && S.me.name) || Object.keys(S.done || {}).length) ? 1 : 0;
     }
   } catch (e) { /* 시크릿 모드 등 — 기본값으로 진행 */ }
 
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify({
-        brand: S.brand, theme: S.theme, me: S.me,
+        brand: S.brand, picked: S.picked, theme: S.theme, me: S.me,
         done: S.done, study: S.study, daily: S.daily, sign: S.sign,
         team: S.team, adminOn: S.adminOn, dv: S.dv, quiz: S.quiz, qseen: S.qseen
       }));
@@ -492,15 +511,51 @@
     h += '<a class="ic" href="#/search" aria-label="검색">' + ico(I.search) + '</a></div>';
     if (opts.brands !== false) {
       h += '<div class="hd-sub">';
-      h += '<div class="bsw' + (BRANDS.length >= 4 ? ' n4' : '') + '">' + BRANDS.map(function (b) {
-        var m = BRAND_META[b] || {};
-        return '<button class="b-' + b + '" data-setbrand="' + b + '"'
-          + (b === S.brand ? ' aria-current="true"' : '') + '>'
-          + '<i class="sw"></i><b>' + esc(m.mark || b) + '</b>'
-          + '<span>' + esc(m.tag || '') + '</span></button>';
-      }).join('') + '</div></div>';
+      var st = storeOf(S.brand);
+      h += '<a class="sbar b-' + S.brand + '" href="#/store" aria-label="매장 변경, 현재 ' + esc(st.nm + ' ' + st.br) + '">'
+        + '<i class="tile">' + esc(st.ini) + '</i>'
+        + '<span class="nm"><b>' + esc(st.nm) + '</b>' + (st.br ? '<em>' + esc(st.br) + '</em>' : '') + '</span>'
+        + '<span class="chg">매장 변경' + ico(I.right) + '</span></a></div>';
     }
     $hd.innerHTML = h;
+  }
+
+  /** 매장 선택 — 처음 열었을 때, 그리고 '매장 변경'을 눌렀을 때.
+   *  브랜드를 누르면 그 아래로 매장이 펼쳐진다. 매장이 하나뿐인 브랜드는 바로 들어간다. */
+  var openNm = null;   // 펼쳐 둔 브랜드 이름 (null = 아직 안 건드림 → 현재 매장의 브랜드를 펼친다)
+  function viewStores() {
+    var open = openNm == null ? (S.picked ? storeOf(S.brand).nm : '') : openNm;
+    var h = '<div class="stores"><h2>브랜드를 선택하세요</h2><p>Choose your brand &amp; store</p>';
+    [['KR', '한국 매장', 'KOREA'], ['US', '미국 매장', 'USA']].forEach(function (g) {
+      var names = [], by = {};
+      BRANDS.forEach(function (b) {
+        var st = storeOf(b);
+        if (st.area !== g[0]) return;
+        if (!by[st.nm]) { by[st.nm] = []; names.push(st.nm); }
+        by[st.nm].push(b);
+      });
+      if (!names.length) return;
+      h += '<h3>' + g[1] + ' <span>' + g[2] + '</span></h3>';
+      names.forEach(function (nm) {
+        var list = by[nm], b = list[0], st = storeOf(b), many = list.length > 1;
+        var on = S.picked && list.indexOf(S.brand) >= 0, op = many && open === nm;
+        h += '<div class="bg b-' + b + (op ? ' op' : '') + '"' + (on ? ' data-on' : '') + '>'
+          + '<button class="br" ' + (many ? 'data-openbrand="' + esc(nm) + '" aria-expanded="' + op + '"' : 'data-setbrand="' + b + '"') + '>'
+          + '<i class="tile">' + esc(st.ini) + '</i>'
+          + '<span class="nm"><b>' + esc(nm) + '</b><small>'
+          + esc([(BRAND_META[b] || {}).tag, many ? '매장 ' + list.length + '곳' : st.br].filter(Boolean).join(' · ')) + '</small></span>'
+          + ico(!many && on ? I.check : I.right) + '</button>';
+        if (op) {
+          h += '<div class="brs"><p>매장을 선택하세요</p>' + list.map(function (x) {
+            var cur = S.picked && x === S.brand;
+            return '<button data-setbrand="' + x + '"' + (cur ? ' aria-current="true"' : '') + '><b>' + esc(storeOf(x).br) + '</b>'
+              + (cur ? '<small>현재 매장</small>' : '') + '</button>';
+          }).join('') + '</div>';
+        }
+        h += '</div>';
+      });
+    });
+    return h + '</div>';
   }
 
   /* ── 공통 조각 ────────────────────────────────────── */
@@ -1832,6 +1887,9 @@
   /* ── 렌더 ─────────────────────────────────────────── */
   function render() {
     var r = route();
+    // 매장을 고르기 전에는 첫 화면이 매장 선택이다 (본문·등록 링크로 바로 들어온 경우는 그대로 연다)
+    if (!S.picked && ['p', 'menu', 'grill', 'test', 'check', 'cert', 'admin', 'add', 'search'].indexOf(r.t) < 0) r.t = 'store';
+    document.body.classList.toggle('picking', r.t === 'store' && !S.picked);
     document.documentElement.dataset.brand = S.brand;
     // 한글 전용 브랜드 — CSS가 영문 줄(레일 영문 탭명 등)을 숨기고 한글 제목 글꼴로 바꾼다
     if (KO()) document.documentElement.dataset.lang = 'ko'; else delete document.documentElement.dataset.lang;
@@ -1839,7 +1897,11 @@
     else delete document.documentElement.dataset.theme;
 
     var tab = r.t, body = '', title = '', opts = {};
-    if (tab === 'sop') {
+    if (tab === 'store') {
+      body = viewStores(); title = S.picked ? '매장 변경' : '삼천리 SL&C'; opts.kicker = S.picked ? 'CHANGE STORE' : '매장 교육 SOP';
+      opts.brands = false; if (S.picked) opts.back = 'sop';
+    }
+    else if (tab === 'sop') {
       body = viewSopList(); title = KO() ? '입문 매뉴얼' : 'ONBOARDING MANUAL'; opts.kicker = KO() ? BRAND_META[S.brand].store : '입문 매뉴얼 · 간소화';
     }
     else if (tab === 'p') {
@@ -1943,11 +2005,16 @@
   /* ── 이벤트 ───────────────────────────────────────── */
   document.addEventListener('click', function (e) {
     var t;
+    if (t = e.target.closest('[data-openbrand]')) {
+      openNm = t.getAttribute('aria-expanded') === 'true' ? '' : t.dataset.openbrand;
+      keepScroll(function () {}); return;
+    }
     // 주의: <html>에도 data-brand가 있다(CSS용). 클릭 판정은 반드시 data-setbrand로.
     if (t = e.target.closest('[data-setbrand]')) {
-      S.brand = t.dataset.setbrand; save();
+      S.brand = t.dataset.setbrand; S.picked = 1; openNm = null; save();
       var was = location.hash;
       go('sop');
+      window.scrollTo(0, 0);
       if (location.hash === was) render();   // 이미 같은 화면이면 hashchange가 안 온다
       return;
     }

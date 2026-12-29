@@ -43,6 +43,8 @@ def main():
         for name, hash_, width in VIEWS:
             pg = br.new_page(viewport={"width": width, "height": 1000},
                              device_scale_factor=1)
+            if name != "start":   # start 만 첫 방문(매장 선택) 화면
+                pg.add_init_script("localStorage.getItem('slnc-sop-v1') || localStorage.setItem('slnc-sop-v1', JSON.stringify({brand:'%s',picked:1}))" % ("WASA" if "wasa" in name else "KSC"))
             errs = []
             pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
             pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -55,9 +57,9 @@ def main():
               overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
               imgs: [...document.images].length,
               broken: [...document.images].filter(i => i.complete && i.naturalWidth === 0).length,
-              blocks: document.querySelectorAll('.blk,.mc,.grp,.tbl,.res a,.row,.card,.cert').length
+              blocks: document.querySelectorAll('.blk,.stores button,.mc,.grp,.tbl,.res a,.row,.card,.cert').length
             })""")
-            if stats["rail"] not in (5, 6, 7) and "wide" not in name:
+            if stats["rail"] not in (5, 6, 7) and "wide" not in name and name != "start":
                 problems.append("%s: 왼쪽 레일 탭 %d개 (5~7개여야 함)" % (name, stats["rail"]))
             if errs:
                 problems.append("%s: 콘솔 오류 %s" % (name, errs[:2]))

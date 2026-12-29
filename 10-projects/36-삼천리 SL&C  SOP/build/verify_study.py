@@ -49,6 +49,7 @@ with sync_playwright() as p:
 
     # ── 1. 완료 버튼이 최소 학습 시간 전에는 잠겨 있는가
     pg = page()
+    pg.add_init_script("localStorage.getItem('%s') || localStorage.setItem('%s', JSON.stringify({brand:'KSC',picked:1}))" % (KEY, KEY))
     pg.goto(BASE + "#/sop"); pg.wait_for_timeout(1200)
     href = pg.eval_on_selector_all(
         "a[href^='#/p/']", "els => els.length ? els[0].getAttribute('href') : ''")

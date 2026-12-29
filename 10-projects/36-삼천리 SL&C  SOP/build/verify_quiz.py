@@ -99,8 +99,8 @@ with sync_playwright() as p:
     page.on("dialog", lambda d: d.accept())
     for brand in ["KSC", "WASA"]:
         print("[%s]" % brand)
-        page.goto(BASE + "#/sop")
-        page.wait_for_selector(".bsw")
+        page.goto(BASE + "#/store")
+        page.wait_for_selector(".stores")
         page.click('[data-setbrand="%s"]' % brand)
         page.wait_for_timeout(200)
         check(page.locator('.nv[href="#/test"]').count() == 1, "레일에 TEST 탭")
