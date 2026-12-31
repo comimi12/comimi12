@@ -22,9 +22,29 @@ def read(name):
         return f.read()
 
 
+PHONE = re.compile(r"(?<!\d)(01[016789])([-. ]?)\d{3,4}([-. ]?)\d{4}(?!\d)")
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
+SENDER = re.compile(r"(고객\s+[가-힣])[가-힣]{1,3}(?=\s*\(연락처)")
+
+
+def mask_contacts(js):
+    """공개본 전용: data.js 의 voc 구간에 고객이 적은 전화번호·이메일·발신자명을 가린다(로컬 data.js 는 그대로)."""
+    i = js.find('"voc"')
+    if i < 0:
+        raise SystemExit("[ERR] data.js 에서 voc 구간을 찾지 못해 연락처를 가릴 수 없습니다.")
+    head, voc = js[:i], js[i:]
+    voc, n1 = PHONE.subn(r"\1\2****\3****", voc)
+    voc, n2 = EMAIL.subn("***@***", voc)
+    voc, n3 = SENDER.subn(r"\1**", voc)
+    print(f"    공개본 VOC 연락처 마스킹: 전화 {n1} · 이메일 {n2} · 발신자명 {n3}")
+    return head + voc
+
+
 def inline_script(html, filename):
     """<script src="filename"...></script> → 내용 인라인."""
     content = read(filename)
+    if filename == "data.js":
+        content = mask_contacts(content)
     # src 속성으로 시작하는 해당 태그를 찾아 통째로 교체 (속성 순서 무관하게 src="filename" 기준)
     pat = re.compile(r'<script\b[^>]*\bsrc=["\']' + re.escape(filename) + r'["\'][^>]*></script>')
     repl = "<script>\n" + content + "\n</script>"

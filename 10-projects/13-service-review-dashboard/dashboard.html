@@ -3102,7 +3102,7 @@ function kpiExcel(){
     sec.id = doc.id;
     let h = `<div class="vhead"><h2>${esc(doc.name)} <span class="note">${esc(doc.note)}</span></h2></div>`
           + `<div class="man-lead">${doc.lead.map(l=>`<p>· ${raw(l)}</p>`).join('')}`
-          + `<p>· 출처 : ${esc(doc.source)} · ${esc(S.generated)} 기준</p></div>`
+          + `<p>· 출처 : ${esc(doc.source)} · ${esc(doc.asof||S.generated)} 기준</p></div>`
           + `<div class="mot-ctl"><div></div><div class="mot-tools">`
           + `<input type="search" class="svc-find" placeholder="이 문서에서 검색 (항목·멘트·용어)">`
           + `<span class="hit"></span>`

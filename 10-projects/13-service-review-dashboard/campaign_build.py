@@ -75,6 +75,9 @@ MONTHS = [
     dict(ym="2026-12", label="12월", kind="QSC · 안전보건 캠페인", theme="퇴장 고객 응대",
          items=[("퇴장 고객 응대", "26.12/SLnC_2026_12_캠페인포스터_서비스교육매뉴얼.pdf", 0, 1,
                  "26.12/SLnC_2026_12_캠페인포스터_서비스교육매뉴얼.pptx", 2)]),
+    dict(ym="2027-01", label="27년 1월", kind="QSC · 안전보건 캠페인", theme="입점 환영 인사",
+         items=[("입점 환영 인사", "27.01/SL&C_2027년_1월_캠페인_입점환영인사_교육.pdf", 0, 1,
+                 "27.01/SL&C_2027년_1월_캠페인_입점환영인사_교육.pptx", 2)]),
 ]
 
 DRM_MAGIC = b"\x9b DRMONE"
@@ -190,8 +193,38 @@ def pdf_text(page):
     return [b[2] for b in out]
 
 
+def extract_plain(src, out):
+    """평문 PPTX — PowerPoint 없이 python-pptx 로 campaign_extract.ps1 과 같은 구조(필요 필드만) 덤프."""
+    from pptx import Presentation
+    slides = []
+    for i, s in enumerate(Presentation(src).slides, 1):
+        shapes = []
+
+        def walk(shs):
+            for sh in shs:
+                o = {"name": sh.name, "l": round((sh.left or 0) / 12700, 1), "t": round((sh.top or 0) / 12700, 1),
+                     "text": sh.text_frame.text if sh.has_text_frame else ""}
+                if getattr(sh, "has_table", False) and sh.has_table:
+                    o["table"] = [[c.text for c in r.cells] for r in sh.table.rows]
+                shapes.append(o)
+                if sh.shape_type == 6:
+                    walk(sh.shapes)
+        walk(s.shapes)
+        slides.append({"idx": i, "shapes": shapes})
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump({"file": src, "slides": slides}, f, ensure_ascii=False)
+
+
 def extract(ym, n, rel):
     out = os.path.join(SRC_JSON, f"{ym}_{n}.json")
+    src = os.path.join(ROOT, rel)
+    if os.path.exists(src) and not is_drm(src):
+        try:
+            extract_plain(src, out)
+            print("    추출: 평문 PPTX (python-pptx)")
+            return
+        except Exception as ex:
+            print(f"    평문 추출 실패({ex}) → PowerPoint 로 재시도")
     r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
                         os.path.join(HERE, "campaign_extract.ps1"),
                         "-src", os.path.join(ROOT, rel), "-out", out],
