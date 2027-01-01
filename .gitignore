@@ -37,3 +37,6 @@ venv/
 # 민감 재무자료 (비공개 유지 - public repo에 노출 금지)
 10-projects/17-재무매뉴얼/
 50-resources/Fasoo Back up/
+
+# 별도 비공개 저장소로 관리 (comimi12/seeding-app)
+10-projects/46-seeding-app/
